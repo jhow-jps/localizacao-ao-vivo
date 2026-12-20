@@ -838,7 +838,7 @@ function atualizarCard() {
   }
   document.getElementById('ajuda-sem-posicao').classList.add('oculto');
   var segundos = Math.max(0, (Date.now() - ultimaPosicao.ts) / 1000);
-  var desatualizado = segundos > 60;
+  var desatualizado = segundos > 90;
   document.body.classList.toggle('desatualizado', desatualizado);
   document.getElementById('alerta-desatualizado').classList.toggle('oculto', !desatualizado);
   var tempo = segundos < 60
