@@ -435,6 +435,15 @@
         senha foi digitada igualzinha e se o compartilhamento está ligado do outro lado.</p>
       <p id="distancia-casal" class="oculto"></p>
       <button id="btn-rota" class="btn" type="button" disabled>🧭 Como chegar até a localização</button>
+      
+      <button id="btn-quem-sou" class="btn btn-discreto" type="button" style="margin-top:10px"></button>
+      <div id="atalhos-msg" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <button class="btn atalho-msg" type="button" data-msg="Atualizar">🔄 Atualizar</button>
+        <button class="btn atalho-msg" type="button" data-msg="Já comeu?">🍽️ Já comeu?</button>
+        <button class="btn atalho-msg" type="button" data-msg="Bebeu água?">💧 Bebeu água?</button>
+        <button class="btn atalho-msg" type="button" data-msg="Onde você tá?">📍 Onde você tá?</button>
+      </div>
+      <p id="status-msg" class="oculto" style="margin-top:8px;font-size:13px"></p>
       <button id="btn-minha-loc" class="btn" type="button">📍 Compartilhar minha localização também</button>
       <p id="status-minha-loc" class="oculto"></p>
       <button id="btn-centralizar" class="btn" type="button">Centralizar</button>
@@ -1166,14 +1175,5 @@ function abrirApp() {
 
 </script>
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}</script>
-<div id="barra-msg-fixa" style="position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:900;background:rgba(10,18,36,.92);border:1px solid rgba(96,165,250,.45);border-radius:16px;padding:10px;box-shadow:0 8px 30px rgba(0,0,0,.45)">
-      <button id="btn-quem-sou" class="btn btn-discreto" type="button" style="margin-top:10px"></button>
-      <div id="atalhos-msg" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-        <button class="btn atalho-msg" type="button" data-msg="Atualizar">🔄 Atualizar</button>
-        <button class="btn atalho-msg" type="button" data-msg="Já comeu?">🍽️ Já comeu?</button>
-        <button class="btn atalho-msg" type="button" data-msg="Bebeu água?">💧 Bebeu água?</button>
-        <button class="btn atalho-msg" type="button" data-msg="Onde você tá?">📍 Onde você tá?</button>
-      </div>
-      <p id="status-msg" class="oculto" style="margin-top:8px;font-size:13px"></p></div>
 </body>
 </html>
