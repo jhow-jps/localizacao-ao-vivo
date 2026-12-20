@@ -73,6 +73,17 @@
   .btn:disabled{opacity:.55;}
   #btn-comecar{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 8px 22px rgba(34,197,94,.35);}
   #btn-parar{background:rgba(248,113,113,.14);color:var(--vermelho);border:1.5px solid rgba(248,113,113,.55);}
+  #foto-casal{cursor:pointer;}
+  .pino-milena .pino-nucleo{background:#ec4899;color:#fff;font-size:12px;
+    display:flex;align-items:center;justify-content:center;}
+  .pino-milena .pino-pulso{background:rgba(236,72,153,.35);}
+  #btn-rota{margin-top:10px;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;
+    box-shadow:0 8px 22px rgba(34,197,94,.35);padding:13px;font-size:16px;}
+  #btn-rota:disabled{opacity:.5;box-shadow:none;}
+  #btn-minha-loc{margin-top:8px;background:rgba(236,72,153,.14);color:#f9a8d4;
+    border:1.5px solid rgba(236,72,153,.55);padding:12px;font-size:15px;}
+  #status-minha-loc{margin-top:8px;font-size:13px;line-height:1.5;color:var(--suave);text-align:center;}
+  #distancia-casal{margin-top:9px;font-size:14.5px;font-weight:700;color:#f9a8d4;text-align:center;}
   #btn-centralizar{margin-top:10px;background:rgba(56,189,248,.14);color:var(--azul);
     border:1.5px solid rgba(56,189,248,.5);padding:12px;font-size:16px;}
   .btn-discreto{margin-top:8px;background:transparent;color:var(--suave);
@@ -184,10 +195,10 @@
 
   <header id="cabecalho" class="oculto">
     <!-- Foto do casal girando no cabeçalho -->
-    <span id="foto-casal" aria-hidden="true"><span id="foto-placeholder">♥</span><img id="foto-img" class="foto-camada oculto" alt=""><img id="foto-img-2" class="foto-camada oculto" alt=""></span>
+    <span id="foto-casal" role="button" tabindex="0" title="Traçar rota até ele" aria-label="Traçar rota até ele"><span id="foto-placeholder">♥</span><img id="foto-img" class="foto-camada oculto" alt=""><img id="foto-img-2" class="foto-camada oculto" alt=""></span>
     <span id="cabecalho-textos">
       <h1>Mais perto de você</h1>
-      <p>Pra você saber que eu tô bem, onde quer que eu esteja.<br>Acompanha meu caminho por aqui.</p>
+      <p>Pra você saber que eu tô bem, onde quer que eu esteja.<br>Toque na foto para traçar a rota até mim.</p>
     </span>
     <span class="ponto-ao-vivo" aria-hidden="true"></span>
   </header>
@@ -227,6 +238,10 @@
       </div>
       <p id="ajuda-sem-posicao" class="oculto">Se não aparecer nada em 1 minuto, confira se a
         senha foi digitada igualzinha e se o compartilhamento está ligado do outro lado.</p>
+      <p id="distancia-casal" class="oculto"></p>
+      <button id="btn-rota" class="btn" type="button" disabled>🧭 Como chegar até ele</button>
+      <button id="btn-minha-loc" class="btn" type="button">📍 Compartilhar minha localização também</button>
+      <p id="status-minha-loc" class="oculto"></p>
       <button id="btn-centralizar" class="btn" type="button">Centralizar</button>
       <button id="btn-esquecer-v" class="btn btn-discreto" type="button">Esquecer senha neste aparelho</button>
     </div>
@@ -259,6 +274,7 @@ document.body.dataset.modo = MODO;
 // ---------- Estado ----------
 var canal = null;          // tópico secreto derivado da senha
 var mapa = null, pino = null, circulo = null;
+var posicaoMilena = null, pinoMilena = null, circuloMilena = null;
 var seguirPino = true;
 var ultimaPosicao = null;  // {lat,lng,acc,speed,ts}
 var encerrado = false;
@@ -399,6 +415,7 @@ function mostrarPosicao(p) {
   var latlng = [p.lat, p.lng];
   if (!pino) {
     pino = L.marker(latlng, { icon: iconePino() }).addTo(mapa);
+    pino.on('click', abrirRota);
     circulo = L.circle(latlng, {
       radius: p.acc || 0, color: '#38bdf8', weight: 1.5, opacity: .7,
       fillColor: '#38bdf8', fillOpacity: .15
@@ -420,17 +437,19 @@ document.getElementById('btn-centralizar').addEventListener('click', function ()
 // ---------- Validação de payload (entrada hostil: qualquer um publica) ----------
 function validarPosicao(d) {
   if (!d || typeof d !== 'object') return null;
-  if (d.type === 'stop') return { stop: true, ts: d.ts };
+  var quem = (d.quem === 'milena') ? 'milena' : 'jhonatan';
+  if (d.type === 'stop') return { stop: true, ts: d.ts, quem: quem };
   var lat = Number(d.lat), lng = Number(d.lng), ts = Number(d.ts);
   if (!isFinite(lat) || !isFinite(lng) || !isFinite(ts)) return null;
   if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
   if (ts > Date.now() + 120000) return null;              // relógio muito no futuro
   if (d.type !== 'stop' && Date.now() - ts > 10 * 60 * 1000) return null; // retida velha demais
-  if (ultimaPosicao && ts <= ultimaPosicao.ts) return null; // velha ou repetida
+  var anterior = (quem === 'milena') ? posicaoMilena : ultimaPosicao;
+  if (anterior && ts <= anterior.ts) return null; // velha ou repetida
   var acc = (d.acc == null) ? null : Number(d.acc);
   var speed = (d.speed == null) ? null : Number(d.speed);
   return {
-    lat: lat, lng: lng, ts: ts,
+    lat: lat, lng: lng, ts: ts, quem: quem,
     acc: (acc != null && isFinite(acc) && acc >= 0) ? acc : null,
     speed: (speed != null && isFinite(speed) && speed >= 0) ? speed : null
   };
@@ -459,6 +478,19 @@ function conectarBroker(url, aoReceber) {
 function aoReceberPosicao(dados) {
   var p = validarPosicao(dados);
   if (!p) return;
+  if (p.quem === 'milena') {
+    if (p.stop) {
+      posicaoMilena = null;
+      if (pinoMilena) { mapa.removeLayer(pinoMilena); pinoMilena = null; }
+      if (circuloMilena) { mapa.removeLayer(circuloMilena); circuloMilena = null; }
+      atualizarDistancia();
+      return;
+    }
+    posicaoMilena = p;
+    mostrarMilena(p);
+    atualizarDistancia();
+    return;
+  }
   if (p.stop) {
     encerrado = true;
     ultimaPosicao = null;
@@ -473,8 +505,104 @@ function aoReceberPosicao(dados) {
   encerrado = false;
   ultimaPosicao = p;
   mostrarPosicao(p);
+  document.getElementById('btn-rota').disabled = false;
+  atualizarDistancia();
   atualizarCard();
 }
+
+function iconePinoMilena() {
+  return L.divIcon({
+    className: '',
+    html: '<div class="pino-localizacao pino-milena"><span class="pino-pulso"></span><span class="pino-nucleo">♥</span></div>',
+    iconSize: [44, 44], iconAnchor: [22, 22]
+  });
+}
+function mostrarMilena(p) {
+  var latlng = [p.lat, p.lng];
+  if (!pinoMilena) {
+    pinoMilena = L.marker(latlng, { icon: iconePinoMilena() }).addTo(mapa);
+    pinoMilena.bindPopup('<strong>Milena 💗</strong><br>Compartilhando a localização dela.');
+    circuloMilena = L.circle(latlng, {
+      radius: p.acc || 0, color: '#ec4899', weight: 1.5, opacity: .7,
+      fillColor: '#ec4899', fillOpacity: .13
+    }).addTo(mapa);
+  } else {
+    pinoMilena.setLatLng(latlng);
+    circuloMilena.setLatLng(latlng);
+    if (p.acc) circuloMilena.setRadius(p.acc);
+  }
+}
+function atualizarDistancia() {
+  var el = document.getElementById('distancia-casal');
+  if (!ultimaPosicao || !posicaoMilena) { el.classList.add('oculto'); return; }
+  var m = distanciaM(ultimaPosicao.lat, ultimaPosicao.lng, posicaoMilena.lat, posicaoMilena.lng);
+  var texto = m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
+  el.textContent = 'Vocês estão a ' + texto + ' um do outro 💗';
+  el.classList.remove('oculto');
+}
+function abrirRota() {
+  if (!ultimaPosicao) return;
+  var destino = ultimaPosicao.lat + ',' + ultimaPosicao.lng;
+  window.open('https://www.google.com/maps/dir/?api=1&destination=' + destino + '&travelmode=driving', '_blank');
+}
+document.getElementById('btn-rota').addEventListener('click', abrirRota);
+document.getElementById('foto-casal').addEventListener('click', abrirRota);
+
+// ---------- Ela compartilha a localização dela também ----------
+var compartilhandoMinha = false, watchMinha = null, ultimoEnvioMinha = null;
+var btnMinhaLoc = document.getElementById('btn-minha-loc');
+var statusMinhaLoc = document.getElementById('status-minha-loc');
+function pararMinhaLoc(avisar) {
+  compartilhandoMinha = false;
+  if (watchMinha !== null) { navigator.geolocation.clearWatch(watchMinha); watchMinha = null; }
+  if (avisar) publicar({ type: 'stop', quem: 'milena', ts: Date.now() }, false);
+  btnMinhaLoc.textContent = '📍 Compartilhar minha localização também';
+  statusMinhaLoc.textContent = 'Você parou de compartilhar sua localização.';
+  statusMinhaLoc.classList.remove('oculto');
+}
+btnMinhaLoc.addEventListener('click', function () {
+  if (compartilhandoMinha) { pararMinhaLoc(true); return; }
+  if (!('geolocation' in navigator)) {
+    statusMinhaLoc.textContent = 'Este navegador não suporta localização.';
+    statusMinhaLoc.classList.remove('oculto');
+    return;
+  }
+  compartilhandoMinha = true;
+  ultimoEnvioMinha = null;
+  btnMinhaLoc.textContent = 'Parar de compartilhar minha localização';
+  statusMinhaLoc.textContent = 'Buscando sua localização… autorize se o navegador perguntar.';
+  statusMinhaLoc.classList.remove('oculto');
+  watchMinha = navigator.geolocation.watchPosition(
+    function (pos) {
+      var agora = Date.now(), c = pos.coords;
+      if (ultimoEnvioMinha) {
+        var desde = agora - ultimoEnvioMinha.ts;
+        var moveu = distanciaM(ultimoEnvioMinha.lat, ultimoEnvioMinha.lng, c.latitude, c.longitude) > 15;
+        if (desde < 5000 || (desde < 10000 && !moveu)) return;
+      }
+      ultimoEnvioMinha = { lat: c.latitude, lng: c.longitude, ts: agora };
+      publicar({
+        quem: 'milena',
+        lat: Math.round(c.latitude * 1e6) / 1e6,
+        lng: Math.round(c.longitude * 1e6) / 1e6,
+        acc: c.accuracy != null ? Math.round(c.accuracy) : null,
+        speed: c.speed != null ? c.speed : null,
+        ts: agora
+      }, false);
+      statusMinhaLoc.textContent = 'Você está compartilhando sua localização 💗 Ele vê seu pino rosa no mapa. Mantenha esta página aberta.';
+    },
+    function (erro) {
+      statusMinhaLoc.textContent = erro.code === erro.PERMISSION_DENIED
+        ? 'Permissão de localização negada. Ative a localização para este site nos ajustes e tente de novo.'
+        : 'Localização indisponível agora. Continuo tentando…';
+      if (erro.code === erro.PERMISSION_DENIED) pararMinhaLoc(false);
+    },
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+  );
+});
+window.addEventListener('pagehide', function () {
+  if (compartilhandoMinha) publicar({ type: 'stop', quem: 'milena', ts: Date.now() }, false);
+});
 
 function atualizarCard() {
   if (MODO !== 'visualizador' || encerrado) return;
@@ -522,10 +650,10 @@ function distanciaM(lat1, lng1, lat2, lng2) {
           Math.sin(dLng / 2) * Math.sin(dLng / 2);
   return 2 * R * Math.asin(Math.sqrt(a));
 }
-async function publicar(dados) {
+async function publicar(dados, reter) {
   var texto = await cifrar(dados);
   clientes.forEach(function (c) {
-    if (c.connected) c.publish(canal, texto, { qos: 0, retain: true });
+    if (c.connected) c.publish(canal, texto, { qos: 0, retain: reter !== false });
   });
 }
 function talvezEnviar(pos) {
@@ -539,6 +667,7 @@ function talvezEnviar(pos) {
   ultimoEnvio = { lat: c.latitude, lng: c.longitude, ts: agora };
   seq++;
   publicar({
+    quem: 'jhonatan',
     lat: Math.round(c.latitude * 1e6) / 1e6,
     lng: Math.round(c.longitude * 1e6) / 1e6,
     acc: c.accuracy != null ? Math.round(c.accuracy) : null,
@@ -598,7 +727,7 @@ function pararTransmissao(avisar) {
   if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
   if (timerHeartbeat !== null) { clearInterval(timerHeartbeat); timerHeartbeat = null; }
   if (wakeLock) { wakeLock.release().catch(function () {}); wakeLock = null; }
-  if (avisar !== false) publicar({ type: 'stop', ts: Date.now() });
+  if (avisar !== false) publicar({ type: 'stop', quem: 'jhonatan', ts: Date.now() });
   btnComecar.classList.remove('oculto');
   btnParar.classList.add('oculto');
   statusTransmissor('aguardando', 'Transmissão parada.');
@@ -606,7 +735,7 @@ function pararTransmissao(avisar) {
 btnComecar.addEventListener('click', comecarTransmissao);
 btnParar.addEventListener('click', function () { pararTransmissao(true); });
 window.addEventListener('pagehide', function () {
-  if (transmitindo) publicar({ type: 'stop', ts: Date.now() });
+  if (transmitindo) publicar({ type: 'stop', quem: 'jhonatan', ts: Date.now() });
 });
 
 function exibirFotos() {
