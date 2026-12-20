@@ -28,9 +28,15 @@
   #mapa{position:fixed; inset:0; z-index:1; background:#e9eef2;}
   .leaflet-control-attribution{background:rgba(255,255,255,.82) !important; color:#475569 !important; font-size:10px;}
   .leaflet-control-attribution a{color:#2563eb !important;}
-  .leaflet-tile-pane{filter:saturate(1.25) contrast(1.06) brightness(1.02);}
-  body.desatualizado .leaflet-tile-pane{filter:grayscale(70%) brightness(.75);}
-  .leaflet-bottom{bottom:84px;}
+  .leaflet-tile-pane{transition:filter .9s ease;
+    filter:invert(0) hue-rotate(0deg) grayscale(0) saturate(.82) contrast(1.03) brightness(1.02);}
+  body.modo-escuro .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(0) saturate(.45) contrast(.92) brightness(.95);}
+  body.modo-claro.desatualizado .leaflet-tile-pane{filter:invert(0) hue-rotate(0deg) grayscale(.75) saturate(.6) contrast(.98) brightness(.78);}
+  body.modo-escuro.desatualizado .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.75) saturate(.15) contrast(.92) brightness(.70);}
+  #mapa{transition:background-color .9s ease;}
+  body.modo-escuro #mapa{background:#101827;}
+  body.modo-escuro .leaflet-control-attribution{background:rgba(11,18,32,.78) !important;color:#cbd5e1 !important;}
+  body.modo-escuro .leaflet-control-attribution a{color:#7dd3fc !important;}
 
   #cabecalho{
     position:fixed; top:calc(env(safe-area-inset-top,0px) + 10px); left:12px; right:12px;
@@ -81,18 +87,67 @@
   #btn-comecar{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 8px 22px rgba(34,197,94,.35);}
   #btn-parar{background:rgba(248,113,113,.14);color:var(--vermelho);border:1.5px solid rgba(248,113,113,.55);}
   #foto-casal{cursor:pointer;}
-  .pino-avatar{position:relative;width:58px;height:66px;text-align:center;}
-  .pino-avatar .anel{position:absolute;left:50%;top:26px;width:52px;height:52px;margin:-26px 0 0 -26px;
-    border-radius:50%;background:rgba(56,189,248,.4);animation:pino-onda 1.8s ease-out infinite;}
-  .pino-avatar img{position:relative;width:46px;height:46px;border-radius:50%;object-fit:cover;
-    border:3px solid #38bdf8;box-shadow:0 6px 18px rgba(0,0,0,.45);background:#0ea5e9;}
-  .pino-avatar .nome{display:inline-block;margin-top:1px;padding:1px 8px;border-radius:99px;
-    background:rgba(11,18,32,.88);color:#fff;font-size:11px;font-weight:700;white-space:nowrap;}
-  .pino-avatar .moto{position:absolute;right:0;top:26px;width:26px;height:26px;border-radius:50%;
+  .pino-avatar{
+    --cor:#0ea5e9; --cor-clara:#38bdf8; --cor-forte:#0369a1;
+    --halo:rgba(56,189,248,.30); --halo-borda:rgba(56,189,248,.50);
+    position:relative; width:72px; height:88px; isolation:isolate;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  .pino-avatar.milena{
+    --cor:#ec4899; --cor-clara:#f472b6; --cor-forte:#be185d;
+    --halo:rgba(236,72,153,.30); --halo-borda:rgba(236,72,153,.50);
+  }
+  .pino-avatar::before{content:"";position:absolute;left:50%;top:59.5px;z-index:0;
+    width:28px;height:7px;transform:translateX(-50%);border-radius:50%;
+    background:radial-gradient(ellipse,rgba(15,23,42,.38) 0%,rgba(15,23,42,0) 70%);}
+  .pino-avatar .anel{position:absolute;left:50%;top:28px;z-index:0;
+    width:54px;height:54px;transform:translate(-50%,-50%);pointer-events:none;}
+  .pino-avatar .anel::before,.pino-avatar .anel::after{content:"";position:absolute;inset:0;
+    border-radius:50%;border:1.5px solid var(--halo-borda);
+    background:radial-gradient(circle,var(--halo) 0%,rgba(255,255,255,0) 68%);
+    animation:pino-halo 2.8s cubic-bezier(.2,.6,.35,1) infinite;will-change:transform,opacity;}
+  .pino-avatar .anel::after{animation-delay:1.4s;}
+  @keyframes pino-halo{0%{transform:scale(.7);opacity:.9}70%{opacity:.15}100%{transform:scale(1.5);opacity:0}}
+  .pino-avatar .ponta{position:absolute;left:50%;top:50px;z-index:1;
+    width:18px;height:13px;transform:translateX(-50%);
+    filter:drop-shadow(0 3px 3px rgba(15,23,42,.28));}
+  .pino-avatar .ponta::before{content:"";position:absolute;inset:0;background:#fff;
+    clip-path:polygon(0 0,100% 0,50% 100%);}
+  .pino-avatar .ponta::after{content:"";position:absolute;left:2.5px;right:2.5px;top:0;bottom:2.5px;
+    background:linear-gradient(180deg,var(--cor-clara),var(--cor-forte));
+    clip-path:polygon(0 0,100% 0,50% 100%);}
+  .pino-avatar .foto{position:absolute;left:50%;top:4px;z-index:2;
+    width:48px;height:48px;transform:translateX(-50%);border-radius:50%;
+    display:grid;place-items:center;color:#fff;font-size:19px;font-weight:800;line-height:1;
+    background:linear-gradient(145deg,var(--cor-clara),var(--cor-forte));
+    box-shadow:0 0 0 2.5px #fff,0 12px 24px rgba(2,32,54,.34),0 3px 8px rgba(2,32,54,.25);}
+  .pino-avatar .foto img{position:absolute;inset:3px;z-index:1;
+    width:calc(100% - 6px);height:calc(100% - 6px);display:block;
+    border-radius:50%;object-fit:cover;background:var(--cor);transition:filter .35s ease;}
+  .pino-avatar .foto::before{content:"";position:absolute;inset:3px;z-index:2;border-radius:50%;
+    background:linear-gradient(180deg,rgba(255,255,255,.20),rgba(255,255,255,0) 46%);pointer-events:none;}
+  .pino-avatar .foto::after{content:"";position:absolute;right:0;bottom:0;z-index:3;
+    width:12px;height:12px;border-radius:50%;background:#22c55e;
+    border:2.5px solid #fff;box-shadow:0 2px 6px rgba(15,23,42,.35);}
+  .pino-avatar .moto{position:absolute;right:2px;top:34px;z-index:4;width:28px;height:28px;border-radius:50%;
     background:#0284c7;border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.4);
-    font-size:15px;line-height:23px;text-align:center;}
-  .pino-avatar.milena .anel{background:rgba(236,72,153,.4);}
-  .pino-avatar.milena img{border-color:#ec4899;background:#ec4899;}
+    font-size:16px;line-height:25px;text-align:center;}
+  .pino-avatar .nome{position:absolute;left:50%;top:67px;z-index:3;
+    transform:translateX(-50%);padding:2px 9px 3px;border-radius:999px;
+    background:rgba(255,255,255,.95);color:#132033;border:1px solid rgba(15,23,42,.10);
+    box-shadow:0 5px 14px rgba(15,23,42,.30),inset 0 1px 0 rgba(255,255,255,.7);
+    font-size:11px;font-weight:700;line-height:1.25;letter-spacing:.1px;white-space:nowrap;}
+  .pino-avatar .nome::before{content:"";display:inline-block;width:6px;height:6px;
+    margin-right:6px;border-radius:50%;background:var(--cor);
+    box-shadow:0 0 0 2.5px var(--halo);vertical-align:1px;}
+  body.desatualizado .pino-avatar:not(.milena){
+    --cor:#ef4444; --cor-clara:#f87171; --cor-forte:#b91c1c;
+    --halo:rgba(248,113,113,.30); --halo-borda:rgba(239,68,68,.55);}
+  body.desatualizado .pino-avatar:not(.milena) .foto img{filter:grayscale(55%) brightness(.94);}
+  body.desatualizado .pino-avatar:not(.milena) .foto::after{background:#ef4444;}
+  body.desatualizado .pino-avatar:not(.milena) .anel::before{animation:none;transform:scale(1.12);opacity:.6;}
+  body.desatualizado .pino-avatar:not(.milena) .anel::after{animation:none;opacity:0;}
+  body.desatualizado .pino-avatar:not(.milena) .nome{color:#991b1b;border-color:rgba(220,38,38,.40);}
   .pino-milena .pino-nucleo{background:#ec4899;color:#fff;font-size:12px;
     display:flex;align-items:center;justify-content:center;}
   .pino-milena .pino-pulso{background:rgba(236,72,153,.35);}
@@ -181,6 +236,96 @@
     box-shadow:0 8px 22px rgba(34,197,94,.35);}
   #erro-senha{margin-top:14px;font-size:14px;line-height:1.5;color:var(--vermelho);text-align:center;}
   #cartao-senha .privado{margin-top:18px;font-size:12.5px;line-height:1.55;color:var(--suave);text-align:center;}
+
+  /* ===== Polimento gaveta + topo + dia/noite ===== */
+  body, body.modo-escuro{
+    --ui-fundo:rgba(15,23,38,.88); --ui-borda:rgba(148,184,255,.16);
+    --ui-texto:#eef4ff; --ui-suave:#9db2d0; --ui-alca:rgba(255,255,255,.42);
+    --ui-celula:rgba(56,189,248,.07); --ui-luz:rgba(255,255,255,.08);
+    --ui-sombra:0 1px 2px rgba(0,0,0,.35),0 12px 32px rgba(0,0,0,.50);
+    --ui-rosa:#f9a8d4; --ui-azul:#38bdf8;
+    --ui-aviso-texto:#fde9b8; --ui-alerta-texto:#fecaca; --ui-alerta-fundo:rgba(248,113,113,.16);
+  }
+  body.modo-claro{
+    --ui-fundo:rgba(255,255,255,.86); --ui-borda:rgba(15,23,42,.10);
+    --ui-texto:#14213d; --ui-suave:#5b6b82; --ui-alca:rgba(15,23,42,.30);
+    --ui-celula:rgba(56,189,248,.10); --ui-luz:rgba(255,255,255,.65);
+    --ui-sombra:0 1px 2px rgba(15,23,42,.08),0 12px 32px rgba(15,23,42,.22);
+    --ui-rosa:#be185d; --ui-azul:#0284c7;
+    --ui-aviso-texto:#92400e; --ui-alerta-texto:#b91c1c; --ui-alerta-fundo:rgba(248,113,113,.12);
+  }
+  #cabecalho{
+    top:calc(env(safe-area-inset-top,0px) + 10px);
+    left:calc(env(safe-area-inset-left,0px) + 10px);
+    right:calc(env(safe-area-inset-right,0px) + 10px);
+    max-width:480px; margin:0 auto; gap:10px; padding:7px 12px 7px 7px;
+    background:var(--ui-fundo); border:1px solid var(--ui-borda); border-radius:22px;
+    color:var(--ui-texto); backdrop-filter:blur(18px) saturate(1.6);
+    -webkit-backdrop-filter:blur(18px) saturate(1.6);
+    box-shadow:inset 0 1px 0 var(--ui-luz),var(--ui-sombra);
+    transition:background-color .6s ease,color .6s ease,border-color .6s ease;
+  }
+  #cabecalho h1{font-size:15px;font-weight:700;letter-spacing:-.01em;line-height:1.2;}
+  #cabecalho-textos p{font-size:11px;line-height:1.3;color:var(--ui-suave);margin-top:1px;}
+  #foto-casal{width:44px;height:44px;transition:transform .12s ease;}
+  #foto-casal:active{transform:scale(.94);}
+  .ponto-ao-vivo{flex:0 0 auto;margin-right:2px;}
+  #btn-tema{flex:0 0 auto;width:38px;height:38px;border-radius:50%;
+    border:1px solid var(--ui-borda);background:rgba(56,189,248,.12);
+    color:var(--ui-texto);font-size:19px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;}
+  #btn-tema:active{transform:scale(.94);}
+  #card-status{
+    left:calc(env(safe-area-inset-left,0px) + 10px);
+    right:calc(env(safe-area-inset-right,0px) + 10px);
+    bottom:calc(env(safe-area-inset-bottom,0px) + 10px);
+    padding:0 14px 14px; background:var(--ui-fundo); border:1px solid var(--ui-borda);
+    border-radius:24px; color:var(--ui-texto);
+    backdrop-filter:blur(18px) saturate(1.6); -webkit-backdrop-filter:blur(18px) saturate(1.6);
+    box-shadow:inset 0 1px 0 var(--ui-luz),var(--ui-sombra);
+    transition:transform .38s cubic-bezier(.32,.72,0,1),background-color .6s ease,color .6s ease,border-color .6s ease;
+    will-change:transform;
+  }
+  #card-status.recolhido{transform:translateY(calc(100% - 72px));}
+  body.desatualizado #card-status{border-color:var(--vermelho);}
+  .leaflet-bottom{bottom:calc(env(safe-area-inset-bottom,0px) + 88px);}
+  #gaveta-alca{
+    position:relative; height:44px; margin:0 -14px; padding:0;
+    display:flex; align-items:center; justify-content:center;
+    cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none;
+  }
+  #gaveta-alca:active{cursor:grabbing;}
+  #gaveta-alca span{width:44px;height:5px;border-radius:99px;background:var(--ui-alca);
+    transition:width .2s ease,background .2s ease;}
+  #gaveta-alca:active span{width:56px;}
+  #gaveta-alca::after{content:"";position:absolute;right:18px;top:50%;width:7px;height:7px;
+    margin-top:-6px;border-right:2px solid var(--ui-suave);border-bottom:2px solid var(--ui-suave);
+    transform:rotate(45deg);transition:transform .3s ease,margin .3s ease;}
+  #card-status.recolhido #gaveta-alca::after{margin-top:-2px;transform:rotate(-135deg);}
+  #secao-visualizador{display:flex;flex-direction:column;}
+  #ultima-atualizacao{
+    order:-1; position:relative; padding-left:16px; margin-bottom:10px;
+    font-size:15px;font-weight:700;line-height:20px;letter-spacing:-.01em;
+    font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #ultima-atualizacao::before{content:"";position:absolute;left:0;top:50%;width:8px;height:8px;
+    margin-top:-4px;border-radius:50%;background:var(--verde);box-shadow:0 0 8px rgba(52,211,153,.8);}
+  body.desatualizado #ultima-atualizacao{color:var(--vermelho);}
+  body.desatualizado #ultima-atualizacao::before{background:var(--vermelho);box-shadow:0 0 8px rgba(248,113,113,.8);}
+  #alerta-desatualizado{margin:0 0 12px;background:var(--ui-alerta-fundo);color:var(--ui-alerta-texto);}
+  .grade-info{gap:8px;}
+  .celula-info{padding:9px 8px 8px;background:var(--ui-celula);border:1px solid var(--ui-borda);border-radius:14px;}
+  .celula-info .rotulo{font-size:10.5px;letter-spacing:.09em;color:var(--ui-suave);margin-bottom:3px;}
+  .celula-info .valor{font-size:17px;font-variant-numeric:tabular-nums;}
+  #status-minha-loc,#ajuda-sem-posicao{color:var(--ui-suave);}
+  #distancia-casal{color:var(--ui-rosa);}
+  .avisos{color:var(--ui-aviso-texto);}
+  #card-status .btn{border-radius:16px;line-height:1.25;}
+  #btn-rota{min-height:52px;margin-top:12px;padding:14px;font-size:16px;box-shadow:0 6px 18px rgba(34,197,94,.32);}
+  #btn-minha-loc{min-height:48px;margin-top:8px;padding:12px;font-size:14.5px;
+    background:rgba(236,72,153,.13);color:var(--ui-rosa);border:1.5px solid rgba(236,72,153,.45);}
+  #btn-centralizar{min-height:44px;padding:11px;font-size:15px;color:var(--ui-azul);}
+  #card-status .btn-discreto{min-height:40px;padding:9px;font-size:13.5px;color:var(--ui-suave);border-color:var(--ui-borda);}
 </style>
 </head>
 <body data-modo="visualizador">
@@ -200,7 +345,7 @@
         <button id="btn-mostrar" type="button">Mostrar</button>
       </div>
       <label id="linha-lembrar">
-        <input id="lembrar" type="checkbox">
+        <input id="lembrar" type="checkbox" checked>
         <span>Lembrar neste aparelho</span>
       </label>
       <button id="btn-entrar" class="btn" type="button">Entrar</button>
@@ -220,6 +365,7 @@
       <p>Pra você saber que eu tô bem, onde quer que eu esteja.<br>Toque na foto para traçar a rota até mim.</p>
     </span>
     <span class="ponto-ao-vivo" aria-hidden="true"></span>
+    <button id="btn-tema" type="button" aria-label="Alternar mapa claro ou escuro">☾</button>
   </header>
 
   <section id="card-status" class="oculto">
@@ -378,10 +524,13 @@ btnEntrar.addEventListener('click', async function () {
   try {
     var segredo = await derivarSegredo(senha);
     if (document.getElementById('lembrar').checked) {
+      var registro = JSON.stringify(
+        { s: segredo, exp: Date.now() + 30 * 24 * 3600 * 1000 });
+      try { localStorage.setItem(CHAVE_LEMBRAR, registro); } catch (e) {}
       try {
-        localStorage.setItem(CHAVE_LEMBRAR, JSON.stringify(
-          { s: segredo, exp: Date.now() + 30 * 24 * 3600 * 1000 }));
-      } catch (e) { /* sem armazenamento */ }
+        document.cookie = CHAVE_LEMBRAR + '=' + encodeURIComponent(registro) +
+          '; max-age=' + (30 * 24 * 3600) + '; path=/; SameSite=Lax; Secure';
+      } catch (e) {}
     }
     campoSenha.value = '';
     abrirApp();
@@ -396,6 +545,9 @@ btnEntrar.addEventListener('click', async function () {
 
 function esquecerSenha() {
   try { localStorage.removeItem(CHAVE_LEMBRAR); } catch (e) {}
+  try {
+    document.cookie = CHAVE_LEMBRAR + '=; max-age=0; path=/; SameSite=Lax; Secure';
+  } catch (e) {}
   location.reload();
 }
 document.getElementById('btn-esquecer-v').addEventListener('click', esquecerSenha);
@@ -404,7 +556,13 @@ document.getElementById('btn-esquecer-t').addEventListener('click', esquecerSenh
 // Se já lembrou neste aparelho, entra direto (o canal guardado equivale à senha aqui)
 (async function () {
   try {
-    var guardado = JSON.parse(localStorage.getItem(CHAVE_LEMBRAR) || 'null');
+    var bruto = null;
+    try { bruto = localStorage.getItem(CHAVE_LEMBRAR); } catch (e) {}
+    if (!bruto) {
+      var m = document.cookie.match(new RegExp('(?:^|; )' + CHAVE_LEMBRAR + '=([^;]*)'));
+      if (m) bruto = decodeURIComponent(m[1]);
+    }
+    var guardado = JSON.parse(bruto || 'null');
     if (guardado && guardado.s && guardado.exp > Date.now()) {
       await montarSegredo(deBase64url(guardado.s));
       abrirApp();
@@ -418,7 +576,7 @@ document.getElementById('btn-esquecer-t').addEventListener('click', esquecerSenh
 function iniciarMapa() {
   mapa = L.map('mapa', { zoomControl: false });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a>',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> contributors',
     maxZoom: 19
   }).addTo(mapa);
   mapa.setView([-23.55, -46.63], 12); // centro padrão até a primeira posição
@@ -428,8 +586,9 @@ function iconePino() {
   var foto = FOTOS_FUNDO.length ? '<img src="' + FOTOS_FUNDO[0] + '" alt="">' : '';
   return L.divIcon({
     className: '',
-    html: '<div class="pino-avatar"><span class="anel"></span>' + foto + '<span class="moto">🏍️</span><span class="nome">Jhonatan</span></div>',
-    iconSize: [58, 66], iconAnchor: [29, 52]
+    html: '<div class="pino-avatar"><span class="anel"></span><span class="ponta"></span>' +
+          '<span class="foto">J' + foto + '</span><span class="moto">🏍️</span><span class="nome">Jhonatan</span></div>',
+    iconSize: [72, 88], iconAnchor: [36, 63], popupAnchor: [0, -60]
   });
 }
 function mostrarPosicao(p) {
@@ -537,8 +696,9 @@ function iconePinoMilena() {
   var foto = FOTOS_FUNDO.length > 1 ? '<img src="' + FOTOS_FUNDO[1] + '" alt="">' : '';
   return L.divIcon({
     className: '',
-    html: '<div class="pino-avatar milena"><span class="anel"></span>' + foto + '<span class="nome">Milena 💗</span></div>',
-    iconSize: [58, 66], iconAnchor: [29, 52]
+    html: '<div class="pino-avatar milena"><span class="anel"></span><span class="ponta"></span>' +
+          '<span class="foto">M' + foto + '</span><span class="nome">Milena 💗</span></div>',
+    iconSize: [72, 88], iconAnchor: [36, 63], popupAnchor: [0, -60]
   });
 }
 function mostrarMilena(p) {
@@ -877,6 +1037,70 @@ function abrirApp() {
     if (mapa) mapa.invalidateSize();
   });
 }
+
+// ---------- Tema dia/noite automático (06h–18h claro, resto escuro, SP) ----------
+(function temaDiaNoite() {
+  var CHAVE_TEMA = 'loc-vivo-tema';
+  var btn = document.getElementById('btn-tema');
+  var modoAtual = 'claro';
+  function partesSP() {
+    try {
+      var m = {};
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit',
+        day: '2-digit', hour: '2-digit', hourCycle: 'h23'
+      }).formatToParts(new Date()).forEach(function (x) { m[x.type] = x.value; });
+      return { ano: +m.year, mes: +m.month, dia: +m.day, hora: (+m.hour) % 24 };
+    } catch (e) {
+      var a = new Date();
+      return { ano: a.getFullYear(), mes: a.getMonth() + 1, dia: a.getDate(), hora: a.getHours() };
+    }
+  }
+  function periodoDe(p) {
+    var d = new Date(Date.UTC(p.ano, p.mes - 1, p.dia)), fase;
+    if (p.hora >= 18) fase = 'noite';
+    else if (p.hora >= 6) fase = 'dia';
+    else { fase = 'noite'; d.setUTCDate(d.getUTCDate() - 1); }
+    return d.toISOString().slice(0, 10) + '-' + fase;
+  }
+  function lerManual() {
+    try { return JSON.parse(localStorage.getItem(CHAVE_TEMA) || 'null'); }
+    catch (e) { return null; }
+  }
+  function apagarManual() { try { localStorage.removeItem(CHAVE_TEMA); } catch (e) {} }
+  function aplicarTema() {
+    var p = partesSP();
+    var automatico = (p.hora >= 6 && p.hora < 18) ? 'claro' : 'escuro';
+    var manual = lerManual(), modo = automatico;
+    if (manual && manual.periodo === periodoDe(p)) modo = manual.modo;
+    else if (manual) apagarManual();
+    modoAtual = modo;
+    document.body.classList.toggle('modo-claro', modo === 'claro');
+    document.body.classList.toggle('modo-escuro', modo === 'escuro');
+    btn.textContent = modo === 'claro' ? '☾' : '☀';
+    btn.setAttribute('aria-label', modo === 'claro'
+      ? 'Mapa claro. Toque para escurecer até o amanhecer'
+      : 'Mapa escuro. Toque para clarear até o anoitecer');
+    return automatico;
+  }
+  btn.addEventListener('click', function () {
+    var novo = modoAtual === 'claro' ? 'escuro' : 'claro';
+    if (novo === aplicarTema()) apagarManual();
+    else {
+      try {
+        localStorage.setItem(CHAVE_TEMA,
+          JSON.stringify({ modo: novo, periodo: periodoDe(partesSP()) }));
+      } catch (e) { /* sem armazenamento: vale só nesta abertura */ }
+    }
+    aplicarTema();
+  });
+  aplicarTema();
+  setInterval(aplicarTema, 60000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) aplicarTema();
+  });
+})();
+
 </script>
 </body>
 </html>
