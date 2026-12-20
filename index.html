@@ -30,7 +30,7 @@
   .leaflet-control-attribution a{color:#2563eb !important;}
   .leaflet-tile-pane{transition:filter .9s ease;
     filter:invert(0) hue-rotate(0deg) grayscale(0) saturate(.82) contrast(1.03) brightness(1.02);}
-  body.modo-escuro .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(0) saturate(.45) contrast(.92) brightness(.95);}
+  body.modo-escuro .leaflet-tile-pane{filter:invert(1) hue-rotate(195deg) grayscale(.15) saturate(.55) contrast(.94) brightness(.90);}
   body.modo-claro.desatualizado .leaflet-tile-pane{filter:invert(0) hue-rotate(0deg) grayscale(.75) saturate(.6) contrast(.98) brightness(.78);}
   body.modo-escuro.desatualizado .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.75) saturate(.15) contrast(.92) brightness(.70);}
   #mapa{transition:background-color .9s ease;}
@@ -326,6 +326,28 @@
     background:rgba(236,72,153,.13);color:var(--ui-rosa);border:1.5px solid rgba(236,72,153,.45);}
   #btn-centralizar{min-height:44px;padding:11px;font-size:15px;color:var(--ui-azul);}
   #card-status .btn-discreto{min-height:40px;padding:9px;font-size:13.5px;color:var(--ui-suave);border-color:var(--ui-borda);}
+
+  /* ===== Visual tecnológico futurista (referência: mapa escuro limpo) ===== */
+  #mapa::after{content:"";position:absolute;inset:0;z-index:500;pointer-events:none;
+    background:
+      radial-gradient(ellipse at center, transparent 55%, rgba(2,10,24,.38) 100%),
+      repeating-linear-gradient(0deg, rgba(56,189,248,.045) 0 1px, transparent 1px 72px),
+      repeating-linear-gradient(90deg, rgba(56,189,248,.045) 0 1px, transparent 1px 72px);}
+  body.modo-claro #mapa::after{background:
+      radial-gradient(ellipse at center, transparent 60%, rgba(15,23,42,.14) 100%),
+      repeating-linear-gradient(0deg, rgba(2,132,199,.05) 0 1px, transparent 1px 72px),
+      repeating-linear-gradient(90deg, rgba(2,132,199,.05) 0 1px, transparent 1px 72px);}
+  #cabecalho,#card-status{border-color:rgba(56,189,248,.38) !important;
+    box-shadow:inset 0 1px 0 var(--ui-luz),0 0 0 1px rgba(56,189,248,.12),0 0 26px rgba(14,165,233,.28),var(--ui-sombra) !important;}
+  #cabecalho h1{letter-spacing:.02em;text-transform:uppercase;font-size:14px;}
+  .celula-info{border-color:rgba(56,189,248,.30) !important;
+    background:linear-gradient(160deg,rgba(56,189,248,.14),rgba(56,189,248,.03)) !important;}
+  .celula-info .rotulo{color:#38bdf8 !important;letter-spacing:.16em !important;}
+  .celula-info .valor{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}
+  #ultima-atualizacao{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.01em;}
+  #btn-rota{background:linear-gradient(90deg,#0284c7,#22c55e) !important;
+    box-shadow:0 0 22px rgba(34,197,94,.45) !important;letter-spacing:.02em;}
+  .pino-avatar .anel::before,.pino-avatar .anel::after{border-width:2px;}
 </style>
 </head>
 <body data-modo="visualizador">
