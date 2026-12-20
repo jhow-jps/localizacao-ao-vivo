@@ -435,6 +435,14 @@
         senha foi digitada igualzinha e se o compartilhamento está ligado do outro lado.</p>
       <p id="distancia-casal" class="oculto"></p>
       <button id="btn-rota" class="btn" type="button" disabled>🧭 Como chegar até a localização</button>
+      <button id="btn-quem-sou" class="btn btn-discreto" type="button" style="margin-top:10px"></button>
+      <div id="atalhos-msg" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn atalho-msg" type="button" data-msg="Atualizar">🔄 Atualizar</button>
+        <button class="btn atalho-msg" type="button" data-msg="Já comeu?">🍽️ Já comeu?</button>
+        <button class="btn atalho-msg" type="button" data-msg="Bebeu água?">💧 Bebeu água?</button>
+        <button class="btn atalho-msg" type="button" data-msg="Onde você tá?">📍 Onde você tá?</button>
+      </div>
+      <p id="status-msg" class="oculto" style="margin-top:8px;font-size:13px"></p>
       <button id="btn-minha-loc" class="btn" type="button">📍 Compartilhar minha localização também</button>
       <p id="status-minha-loc" class="oculto"></p>
       <button id="btn-centralizar" class="btn" type="button">Centralizar</button>
@@ -646,6 +654,7 @@ function validarPosicao(d) {
   if (!d || typeof d !== 'object') return null;
   var quem = (d.quem === 'milena') ? 'milena' : 'jhonatan';
   if (d.type === 'stop') return { stop: true, ts: d.ts, quem: quem };
+  if (d.type === 'msg') return { msg: true, ts: d.ts, quem: quem, texto: String(d.texto || '').slice(0, 80) };
   var lat = Number(d.lat), lng = Number(d.lng), ts = Number(d.ts);
   if (!isFinite(lat) || !isFinite(lng) || !isFinite(ts)) return null;
   if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
@@ -685,6 +694,15 @@ function conectarBroker(url, aoReceber) {
 function aoReceberPosicao(dados) {
   var p = validarPosicao(dados);
   if (!p) return;
+  if (p.msg) {
+    if (p.quem !== quemSou() && Date.now() - p.ts < 120000) {
+      var st = document.getElementById('status-msg');
+      st.textContent = '💗 ' + (p.quem === 'milena' ? 'Milena' : 'Jhonatan') + ': ' + p.texto;
+      st.classList.remove('oculto');
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }
+    return;
+  }
   if (p.quem === 'milena') {
     if (p.stop) {
       posicaoMilena = null;
@@ -828,6 +846,20 @@ var wakeLock = null;
 function pedirWakeLock(){ if('wakeLock' in navigator){ navigator.wakeLock.request('screen').then(function(w){ wakeLock=w; }).catch(function(){}); } }
 function soltarWakeLock(){ if(wakeLock){ wakeLock.release().catch(function(){}); wakeLock=null; } }
 document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && (compartilhandoMinha || MODO==='visualizador')) pedirWakeLock(); });
+
+
+function quemSou(){ try { return localStorage.getItem('loc-vivo-quem') === 'jhonatan' ? 'jhonatan' : 'milena'; } catch(e){ return 'milena'; } }
+function atualizarQuemSou(){ var b=document.getElementById('btn-quem-sou'); if(b) b.textContent = quemSou()==='jhonatan' ? 'Sou o Jhonatan 🏍️ (tocar pra trocar)' : 'Sou a Milena 💗 (tocar pra trocar)'; }
+document.getElementById('btn-quem-sou').addEventListener('click', function(){ try{ localStorage.setItem('loc-vivo-quem', quemSou()==='jhonatan' ? 'milena' : 'jhonatan'); }catch(e){} atualizarQuemSou(); });
+atualizarQuemSou();
+document.querySelectorAll('.atalho-msg').forEach(function(b){
+  b.addEventListener('click', function(){
+    publicar({ type:'msg', quem:quemSou(), texto:b.getAttribute('data-msg'), ts:Date.now() }, false);
+    var st=document.getElementById('status-msg');
+    st.textContent='Mensagem enviada 💗'; st.classList.remove('oculto');
+    setTimeout(function(){ st.classList.add('oculto'); }, 3000);
+  });
+});
 window.addEventListener('pagehide', function () { soltarWakeLock();
   if (compartilhandoMinha) publicar({ type: 'stop', quem: 'milena', ts: Date.now() }, false);
 });
