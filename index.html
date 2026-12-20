@@ -745,7 +745,7 @@ function exibirFotos() {
   var atual = 0, camadaAtiva = 0;
   camadas[0].src = FOTOS_FUNDO[0];
   camadas[0].classList.remove('oculto');
-  requestAnimationFrame(function () { camadas[0].classList.add('visivel'); });
+  setTimeout(function () { camadas[0].classList.add('visivel'); }, 60);
   if (FOTOS_FUNDO.length < 2) return;
   setInterval(function () {
     if (document.visibilityState !== 'visible') return;
@@ -767,7 +767,7 @@ function exibirFotos() {
   var camadas = [document.getElementById('fundo-img'), document.getElementById('fundo-img-2')];
   var atual = Math.floor(Math.random() * FOTOS_FUNDO.length), ativa = 0;
   camadas[0].src = FOTOS_FUNDO[atual];
-  requestAnimationFrame(function () { camadas[0].classList.add('visivel'); });
+  camadas[0].classList.add('visivel');
   if (FOTOS_FUNDO.length < 2) return;
   setInterval(function () {
     if (document.visibilityState !== 'visible') return;
@@ -775,11 +775,11 @@ function exibirFotos() {
     atual = (atual + 1) % FOTOS_FUNDO.length;
     var proxima = camadas[1 - ativa];
     proxima.src = FOTOS_FUNDO[atual];
-    requestAnimationFrame(function () {
+    setTimeout(function () {
       proxima.classList.add('visivel');
       camadas[ativa].classList.remove('visivel');
       ativa = 1 - ativa;
-    });
+    }, 60);
   }, 5000);
 })();
 
