@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
 <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://*.basemaps.cartocdn.com; connect-src wss://broker.emqx.io:8084 wss://test.mosquitto.org:8081 wss://broker.hivemq.com:8884; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: https://tile.openstreetmap.org; connect-src wss://broker.emqx.io:8084 wss://test.mosquitto.org:8081 wss://broker.hivemq.com:8884; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Acesso restrito</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
@@ -25,21 +25,21 @@
     background:var(--fundo); color:var(--texto); overflow:hidden;
   }
   .oculto{display:none !important;}
-  #mapa{position:fixed; inset:0; z-index:1; background:var(--fundo);}
-  .leaflet-control-attribution{background:rgba(11,18,32,.7) !important; color:#6b7f9e !important; font-size:10px;}
-  .leaflet-control-attribution a{color:#8aa3c4 !important;}
+  #mapa{position:fixed; inset:0; z-index:1; background:#e9eef2;}
+  .leaflet-control-attribution{background:rgba(255,255,255,.82) !important; color:#475569 !important; font-size:10px;}
+  .leaflet-control-attribution a{color:#2563eb !important;}
   body.desatualizado .leaflet-tile-pane{filter:grayscale(70%) brightness(.75);}
 
   #cabecalho{
-    position:fixed; top:calc(env(safe-area-inset-top,0px) + 14px); left:50%;
-    transform:translateX(-50%); z-index:1000; display:flex; align-items:center; gap:9px;
-    padding:10px 18px; background:var(--card); border:1px solid var(--borda);
+    position:fixed; top:calc(env(safe-area-inset-top,0px) + 10px); left:12px; right:12px;
+    z-index:1000; display:flex; align-items:center; gap:11px;
+    padding:10px 14px; background:rgba(17,25,40,.92); border:1px solid var(--borda);
     border-radius:999px; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
     box-shadow:0 8px 28px rgba(0,0,0,.45); white-space:nowrap;
   }
   #cabecalho h1{font-size:17px; font-weight:700;}
-  #cabecalho{border-radius:22px; max-width:calc(100vw - 24px); white-space:normal;}
-  #foto-casal{flex:0 0 auto;width:52px;height:52px;border-radius:50%;overflow:hidden;
+  #cabecalho{border-radius:20px; white-space:normal;}
+  #foto-casal{flex:0 0 auto;width:46px;height:46px;border-radius:50%;overflow:hidden;
     display:flex;align-items:center;justify-content:center;
     background:linear-gradient(135deg,#7f1d3a,#b8325f 55%,#e0658a);
     border:2px solid rgba(255,183,197,.65);box-shadow:0 4px 16px rgba(184,50,95,.45);}
@@ -48,8 +48,8 @@
   .foto-camada{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
     display:block;opacity:0;transition:opacity 1.2s ease;}
   .foto-camada.visivel{opacity:1;}
-  #cabecalho-textos{min-width:0;}
-  #cabecalho-textos p{font-size:12.5px;line-height:1.45;color:var(--suave);margin-top:2px;}
+  #cabecalho-textos{min-width:0;flex:1;}
+  #cabecalho-textos p{font-size:12px;line-height:1.4;color:var(--suave);margin-top:2px;}
   .ponto-ao-vivo{width:10px;height:10px;border-radius:50%;background:var(--verde);
     box-shadow:0 0 0 0 rgba(52,211,153,.55); animation:pulsar 1.8s infinite;}
   @keyframes pulsar{0%{box-shadow:0 0 0 0 rgba(52,211,153,.55)}70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
@@ -57,7 +57,7 @@
   #card-status{
     position:fixed; left:12px; right:12px;
     bottom:calc(env(safe-area-inset-bottom,0px) + 12px); z-index:1000;
-    max-width:480px; margin:0 auto; padding:18px; background:var(--card);
+    max-width:480px; margin:0 auto; padding:14px; background:rgba(17,25,40,.94);
     border:1px solid var(--borda); border-radius:var(--raio);
     backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
     box-shadow:0 14px 40px rgba(0,0,0,.55);
@@ -73,10 +73,10 @@
   .btn:disabled{opacity:.55;}
   #btn-comecar{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 8px 22px rgba(34,197,94,.35);}
   #btn-parar{background:rgba(248,113,113,.14);color:var(--vermelho);border:1.5px solid rgba(248,113,113,.55);}
-  #btn-centralizar{margin-top:14px;background:rgba(56,189,248,.14);color:var(--azul);
-    border:1.5px solid rgba(56,189,248,.5);padding:14px;font-size:16px;}
-  .btn-discreto{margin-top:10px;background:transparent;color:var(--suave);
-    border:1px solid var(--borda);padding:11px;font-size:14px;font-weight:600;}
+  #btn-centralizar{margin-top:10px;background:rgba(56,189,248,.14);color:var(--azul);
+    border:1.5px solid rgba(56,189,248,.5);padding:12px;font-size:16px;}
+  .btn-discreto{margin-top:8px;background:transparent;color:var(--suave);
+    border:1px solid var(--borda);padding:9px;font-size:14px;font-weight:600;}
 
   #status-transmissor{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:16px;font-weight:600;}
   #status-ponto{flex:0 0 auto;width:13px;height:13px;border-radius:50%;background:var(--amarelo);}
@@ -91,10 +91,10 @@
   .avisos p+p{margin-top:7px;}
   .avisos strong{color:var(--amarelo);}
 
-  #ultima-atualizacao{font-size:16px;font-weight:700;margin-bottom:12px;}
+  #ultima-atualizacao{font-size:16px;font-weight:700;margin-bottom:9px;}
   body.desatualizado #ultima-atualizacao{color:var(--vermelho);}
   .grade-info{display:flex;gap:10px;}
-  .celula-info{flex:1;padding:11px 8px;text-align:center;background:rgba(56,189,248,.07);
+  .celula-info{flex:1;padding:8px;text-align:center;background:rgba(56,189,248,.07);
     border:1px solid var(--borda);border-radius:12px;}
   .celula-info .rotulo{display:block;font-size:11px;font-weight:700;letter-spacing:.8px;
     text-transform:uppercase;color:var(--suave);margin-bottom:4px;}
@@ -381,8 +381,8 @@ document.getElementById('btn-esquecer-t').addEventListener('click', esquecerSenh
 // ---------- Mapa ----------
 function iniciarMapa() {
   mapa = L.map('mapa', { zoomControl: false });
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a> &copy; <a href="https://carto.com/" rel="noopener noreferrer">CARTO</a>',
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">OpenStreetMap</a>',
     maxZoom: 19
   }).addTo(mapa);
   mapa.setView([-23.55, -46.63], 12); // centro padrão até a primeira posição
@@ -403,7 +403,7 @@ function mostrarPosicao(p) {
       radius: p.acc || 0, color: '#38bdf8', weight: 1.5, opacity: .7,
       fillColor: '#38bdf8', fillOpacity: .15
     }).addTo(mapa);
-    mapa.setView(latlng, 16);
+    mapa.setView(latlng, 17);
     seguirPino = true;
   } else {
     pino.setLatLng(latlng);
@@ -414,7 +414,7 @@ function mostrarPosicao(p) {
 }
 document.getElementById('btn-centralizar').addEventListener('click', function () {
   seguirPino = true;
-  if (ultimaPosicao) mapa.setView([ultimaPosicao.lat, ultimaPosicao.lng], Math.max(mapa.getZoom(), 16));
+  if (ultimaPosicao) mapa.setView([ultimaPosicao.lat, ultimaPosicao.lng], Math.max(mapa.getZoom(), 17));
 });
 
 // ---------- Validação de payload (entrada hostil: qualquer um publica) ----------
