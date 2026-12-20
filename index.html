@@ -494,6 +494,8 @@ function aoReceberPosicao(dados) {
   if (p.stop) {
     encerrado = true;
     ultimaPosicao = null;
+    document.getElementById('btn-rota').disabled = true;
+    atualizarDistancia();
     if (pino) { mapa.removeLayer(pino); pino = null; }
     if (circulo) { mapa.removeLayer(circulo); circulo = null; }
     document.body.classList.remove('desatualizado');
@@ -549,16 +551,19 @@ document.getElementById('btn-rota').addEventListener('click', abrirRota);
 document.getElementById('foto-casal').addEventListener('click', abrirRota);
 
 // ---------- Ela compartilha a localização dela também ----------
-var compartilhandoMinha = false, watchMinha = null, ultimoEnvioMinha = null;
+var compartilhandoMinha = false, watchMinha = null, ultimoEnvioMinha = null, timerMinhaLoc = null, ultimaLeituraMinha = null;
 var btnMinhaLoc = document.getElementById('btn-minha-loc');
 var statusMinhaLoc = document.getElementById('status-minha-loc');
-function pararMinhaLoc(avisar) {
+function pararMinhaLoc(avisar, manterStatus) {
   compartilhandoMinha = false;
   if (watchMinha !== null) { navigator.geolocation.clearWatch(watchMinha); watchMinha = null; }
+  if (timerMinhaLoc !== null) { clearInterval(timerMinhaLoc); timerMinhaLoc = null; }
   if (avisar) publicar({ type: 'stop', quem: 'milena', ts: Date.now() }, false);
   btnMinhaLoc.textContent = '📍 Compartilhar minha localização também';
-  statusMinhaLoc.textContent = 'Você parou de compartilhar sua localização.';
-  statusMinhaLoc.classList.remove('oculto');
+  if (!manterStatus) {
+    statusMinhaLoc.textContent = 'Você parou de compartilhar sua localização.';
+    statusMinhaLoc.classList.remove('oculto');
+  }
 }
 btnMinhaLoc.addEventListener('click', function () {
   if (compartilhandoMinha) { pararMinhaLoc(true); return; }
@@ -572,30 +577,38 @@ btnMinhaLoc.addEventListener('click', function () {
   btnMinhaLoc.textContent = 'Parar de compartilhar minha localização';
   statusMinhaLoc.textContent = 'Buscando sua localização… autorize se o navegador perguntar.';
   statusMinhaLoc.classList.remove('oculto');
-  watchMinha = navigator.geolocation.watchPosition(
-    function (pos) {
-      var agora = Date.now(), c = pos.coords;
-      if (ultimoEnvioMinha) {
-        var desde = agora - ultimoEnvioMinha.ts;
-        var moveu = distanciaM(ultimoEnvioMinha.lat, ultimoEnvioMinha.lng, c.latitude, c.longitude) > 15;
-        if (desde < 5000 || (desde < 10000 && !moveu)) return;
-      }
-      ultimoEnvioMinha = { lat: c.latitude, lng: c.longitude, ts: agora };
-      publicar({
-        quem: 'milena',
-        lat: Math.round(c.latitude * 1e6) / 1e6,
-        lng: Math.round(c.longitude * 1e6) / 1e6,
-        acc: c.accuracy != null ? Math.round(c.accuracy) : null,
-        speed: c.speed != null ? c.speed : null,
-        ts: agora
-      }, false);
-      statusMinhaLoc.textContent = 'Você está compartilhando sua localização 💗 Ele vê seu pino rosa no mapa. Mantenha esta página aberta.';
-    },
+  timerMinhaLoc = setInterval(function () {
+    if (compartilhandoMinha && ultimaLeituraMinha) {
+      ultimoEnvioMinha = null; // força republicar mesmo parada
+      enviarMinhaLoc(ultimaLeituraMinha);
+    }
+  }, 15000);
+  function enviarMinhaLoc(pos) {
+    ultimaLeituraMinha = pos;
+    var agora = Date.now(), c = pos.coords;
+    if (ultimoEnvioMinha) {
+      var desde = agora - ultimoEnvioMinha.ts;
+      var moveu = distanciaM(ultimoEnvioMinha.lat, ultimoEnvioMinha.lng, c.latitude, c.longitude) > 15;
+      if (desde < 5000 || (desde < 10000 && !moveu)) return;
+    }
+    ultimoEnvioMinha = { lat: c.latitude, lng: c.longitude, ts: agora };
+    publicar({
+      quem: 'milena',
+      lat: Math.round(c.latitude * 1e6) / 1e6,
+      lng: Math.round(c.longitude * 1e6) / 1e6,
+      acc: c.accuracy != null ? Math.round(c.accuracy) : null,
+      speed: c.speed != null ? c.speed : null,
+      ts: agora
+    }, false);
+    statusMinhaLoc.textContent = 'Você está compartilhando sua localização 💗 Ele vê seu pino rosa no mapa. Mantenha esta página aberta.';
+  }
+  watchMinha = navigator.geolocation.watchPosition(enviarMinhaLoc,
     function (erro) {
       statusMinhaLoc.textContent = erro.code === erro.PERMISSION_DENIED
         ? 'Permissão de localização negada. Ative a localização para este site nos ajustes e tente de novo.'
         : 'Localização indisponível agora. Continuo tentando…';
-      if (erro.code === erro.PERMISSION_DENIED) pararMinhaLoc(false);
+      statusMinhaLoc.classList.remove('oculto');
+      if (erro.code === erro.PERMISSION_DENIED) pararMinhaLoc(false, true);
     },
     { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
   );
@@ -605,6 +618,12 @@ window.addEventListener('pagehide', function () {
 });
 
 function atualizarCard() {
+  if (posicaoMilena && Date.now() - posicaoMilena.ts > 120000) {
+    posicaoMilena = null;
+    if (pinoMilena) { mapa.removeLayer(pinoMilena); pinoMilena = null; }
+    if (circuloMilena) { mapa.removeLayer(circuloMilena); circuloMilena = null; }
+    atualizarDistancia();
+  }
   if (MODO !== 'visualizador' || encerrado) return;
   var elTempo = document.getElementById('ultima-atualizacao');
   if (!ultimaPosicao) {
