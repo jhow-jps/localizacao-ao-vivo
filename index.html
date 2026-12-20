@@ -10,7 +10,8 @@
 <meta name="referrer" content="no-referrer">
 <title>Acesso restrito</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous">document.getElementById('btn-ir-milena').addEventListener('click',function(){ if(posicaoMilena&&mapa) mapa.setView([posicaoMilena.lat,posicaoMilena.lng],Math.max(mapa.getZoom(),17)); });
+</script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" integrity="sha384-u4uqeACkFcoKl57rBQJHVGDd1pqhW4w8X3WjTu1ZksPdxoLqdt34jpoNkJisE25W" crossorigin="anonymous"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -350,6 +351,8 @@
   .pino-avatar .anel::before,.pino-avatar .anel::after{border-width:2px;}
 #card-status{max-height:72dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;}
 #gaveta-alca{position:sticky;top:0;z-index:5;padding:14px 0 12px;}
+#card-status{touch-action:pan-y;overscroll-behavior:contain;}
+#btn-ir-milena{position:fixed;right:14px;bottom:96px;z-index:1000;width:56px;height:56px;border-radius:50%;border:2px solid #f472b6;background:#1e293b;color:#fff;font-size:24px;box-shadow:0 4px 16px rgba(0,0,0,.45);}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -399,6 +402,7 @@
     <button id="btn-tema" type="button" aria-label="Alternar mapa claro ou escuro">☾</button>
   </header>
 
+  <button id="btn-ir-milena" class="oculto" type="button" aria-label="Ir até a Milena">💗</button>
   <section id="card-status" class="oculto">
     <div id="gaveta-alca" role="button" tabindex="0" aria-label="Abrir ou fechar informações"><span></span></div>
     <!-- Modo transmissor reserva (navegador, tela aberta) -->
@@ -479,7 +483,7 @@ document.body.dataset.modo = MODO;
 // ---------- Estado ----------
 var canal = null;          // tópico secreto derivado da senha
 var mapa = null, pino = null, circulo = null;
-var posicaoMilena = null, pinoMilena = null, circuloMilena = null;
+var posicaoMilena = null, pinoMilena = null, circuloMilena = null, linhaCasal = null;
 var seguirPino = true;
 var ultimaPosicao = null; var lastFix = null; var estadoLoc = 'idle'; // idle | live | stale  // {lat,lng,acc,speed,ts}
 var encerrado = false;
@@ -767,7 +771,10 @@ function mostrarMilena(p) {
 }
 function atualizarDistancia() {
   var el = document.getElementById('distancia-casal');
-  if (!ultimaPosicao || !posicaoMilena) { el.classList.add('oculto'); return; }
+  var btnM = document.getElementById('btn-ir-milena');
+  if (!ultimaPosicao || !posicaoMilena) { el.classList.add('oculto'); if(btnM)btnM.classList.add('oculto'); if(linhaCasal){mapa.removeLayer(linhaCasal);linhaCasal=null;} return; }
+  if(btnM)btnM.classList.remove('oculto');
+  if (mapa) { var pts=[[ultimaPosicao.lat,ultimaPosicao.lng],[posicaoMilena.lat,posicaoMilena.lng]]; if(linhaCasal)linhaCasal.setLatLngs(pts); else linhaCasal=L.polyline(pts,{color:'#f472b6',weight:3,dashArray:'8 8'}).addTo(mapa); }
   var m = distanciaM(ultimaPosicao.lat, ultimaPosicao.lng, posicaoMilena.lat, posicaoMilena.lng);
   var texto = m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
   el.textContent = 'Vocês estão a ' + texto + ' um do outro 💗';
