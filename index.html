@@ -88,6 +88,9 @@
     border:3px solid #38bdf8;box-shadow:0 6px 18px rgba(0,0,0,.45);background:#0ea5e9;}
   .pino-avatar .nome{display:inline-block;margin-top:1px;padding:1px 8px;border-radius:99px;
     background:rgba(11,18,32,.88);color:#fff;font-size:11px;font-weight:700;white-space:nowrap;}
+  .pino-avatar .moto{position:absolute;right:0;top:26px;width:26px;height:26px;border-radius:50%;
+    background:#0284c7;border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.4);
+    font-size:15px;line-height:23px;text-align:center;}
   .pino-avatar.milena .anel{background:rgba(236,72,153,.4);}
   .pino-avatar.milena img{border-color:#ec4899;background:#ec4899;}
   .pino-milena .pino-nucleo{background:#ec4899;color:#fff;font-size:12px;
@@ -425,7 +428,7 @@ function iconePino() {
   var foto = FOTOS_FUNDO.length ? '<img src="' + FOTOS_FUNDO[0] + '" alt="">' : '';
   return L.divIcon({
     className: '',
-    html: '<div class="pino-avatar"><span class="anel"></span>' + foto + '<span class="nome">Jhonatan</span></div>',
+    html: '<div class="pino-avatar"><span class="anel"></span>' + foto + '<span class="moto">🏍️</span><span class="nome">Jhonatan</span></div>',
     iconSize: [58, 66], iconAnchor: [29, 52]
   });
 }
