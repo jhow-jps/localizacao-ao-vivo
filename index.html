@@ -353,6 +353,18 @@
 #gaveta-alca{position:sticky;top:0;z-index:5;padding:14px 0 12px;}
 #card-status{touch-action:pan-y;overscroll-behavior:contain;}
 #btn-ir-milena{position:fixed;right:14px;bottom:96px;z-index:1000;width:56px;height:56px;border-radius:50%;border:2px solid #f472b6;background:#1e293b;color:#fff;font-size:24px;box-shadow:0 4px 16px rgba(0,0,0,.45);}
+
+  /* Hospitais da rota Titan: ícone discreto, atrás dos pinos do casal */
+  .pino-hospital{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.94);
+    border:2px solid #e11d48;box-shadow:0 3px 10px rgba(15,23,42,.35);
+    font-size:16px;line-height:27px;text-align:center;}
+  .popup-hospital{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:#132033;font-size:14px;line-height:1.45;min-width:190px;}
+  .popup-hospital strong{font-size:15px;}
+  .popup-hospital .endereco{color:#475569;margin:3px 0 9px;}
+  .popup-hospital a{display:block;text-align:center;padding:10px;border-radius:10px;
+    background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff !important;
+    font-weight:700;text-decoration:none;}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -615,6 +627,58 @@ document.getElementById('btn-esquecer-t').addEventListener('click', esquecerSenh
   } catch (e) { /* sem armazenamento ou dado inválido: tela de senha */ }
 })();
 
+
+// ---------- Hospitais da rota Titan (para ela reconhecer onde ele está) ----------
+var HOSPITAIS_TITAN = [
+  { nome: "Hospital Albert Einstein", endereco: "Av. Albert Einstein, 627 — Morumbi, São Paulo/SP", lat: -23.599985, lng: -46.715121 },
+  { nome: "Hospital São Camilo Pompéia", endereco: "Av. Pompéia, 1178 — Pompéia, São Paulo/SP", lat: -23.533997, lng: -46.688371 },
+  { nome: "Hospital São Camilo Ipiranga", endereco: "Rua Pouso Alegre, 1 — Ipiranga, São Paulo/SP", lat: -23.583218, lng: -46.611695 },
+  { nome: "Hospital São Camilo Santana", endereco: "Rua Voluntários da Pátria, 3693 — Santana, São Paulo/SP", lat: -23.487645, lng: -46.627441 },
+  { nome: "Hospital Vitória", endereco: "Av. Vereador Abel Ferreira, 1900 — Água Rasa, São Paulo/SP", lat: -23.563205, lng: -46.561762 },
+  { nome: "Hospital Sepaco", endereco: "Rua Vergueiro, 4210 — Vila Mariana, São Paulo/SP", lat: -23.595286, lng: -46.627598 },
+  { nome: "Hospital Leforte Liberdade", endereco: "Rua Barão de Iguape, 209 — Liberdade, São Paulo/SP", lat: -23.55793, lng: -46.634814 },
+  { nome: "Hospital Nove de Julho", endereco: "Rua Peixoto Gomide, 625 — Consolação, São Paulo/SP", lat: -23.559286, lng: -46.654932 },
+  { nome: "Hospital Samaritano Higienópolis", endereco: "Rua Conselheiro Brotero, 1486 — Santa Cecília, São Paulo/SP", lat: -23.539072, lng: -46.662034 },
+  { nome: "Hospital Samaritano Paulista", endereco: "Av. Brigadeiro Luís Antônio, 1895 — Bela Vista, São Paulo/SP", lat: -23.56478, lng: -46.646877 },
+  { nome: "Hospital Santa Catarina", endereco: "Av. Paulista, 200 — Bela Vista, São Paulo/SP", lat: -23.569568, lng: -46.645406 },
+  { nome: "Hospital Metropolitano Lapa", endereco: "Rua Marcelina, 461 — Lapa, São Paulo/SP", lat: -23.530502, lng: -46.69718 },
+  { nome: "Hospital Carlos Chagas", endereco: "Rua Barão de Mauá, 100 — Centro, Guarulhos/SP", lat: -23.471751, lng: -46.528719 },
+  { nome: "Hospital Next Santo Amaro", endereco: "Rua Barão do Rio Branco, 555 — Santo Amaro, São Paulo/SP", lat: -23.65055, lng: -46.709551 },
+  { nome: "Hospital Alvorada Moema", endereco: "Av. Ministro Gabriel de Rezende Passos, 550 — Moema, São Paulo/SP", lat: -23.601404, lng: -46.661365 },
+  { nome: "Humana Magna — Pompéia", endereco: "Av. Pompéia, 985 — Pompéia, São Paulo/SP", lat: -23.532966, lng: -46.686753 },
+  { nome: "Humana Magna — Verbo Divino", endereco: "Rua Verbo Divino, 1227 — Granja Julieta, São Paulo/SP", lat: -23.632333, lng: -46.707255 },
+  { nome: "Humana Magna — Ibirapuera", endereco: "Rua Campina da Taborda, 565 — Planalto Paulista, São Paulo/SP", lat: -23.623863, lng: -46.647327 },
+  { nome: "Hospital Innova", endereco: "Rua São Jorge, 98 — Centro, Diadema/SP", lat: -23.687, lng: -46.627 },
+  { nome: "Hospital Cristóvão da Gama", endereco: "Av. dos Andradas, 169 — Vila Assunção, Santo André/SP", lat: -23.668546, lng: -46.526653 }
+];
+var camadaHospitais = null;
+function adicionarHospitais() {
+  camadaHospitais = L.layerGroup();
+  HOSPITAIS_TITAN.forEach(function (h) {
+    var destino = encodeURIComponent(h.nome + ', ' + h.endereco);
+    var marcador = L.marker([h.lat, h.lng], {
+      icon: L.divIcon({ className: '', html: '<div class="pino-hospital" title="' + h.nome + '">🏥</div>',
+                        iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] }),
+      zIndexOffset: -500, // sempre atrás do bonequinho dele e do pino dela
+      title: h.nome
+    });
+    marcador.bindPopup(
+      '<div class="popup-hospital"><strong>🏥 ' + h.nome + '</strong>' +
+      '<div class="endereco">' + h.endereco + '</div>' +
+      '<a href="https://www.google.com/maps/dir/?api=1&destination=' + destino +
+      '&travelmode=driving" target="_blank" rel="noopener noreferrer">🧭 Como chegar</a></div>'
+    );
+    marcador.addTo(camadaHospitais);
+  });
+  // Em zoom muito aberto os ícones poluem: mostra a partir do zoom 12.
+  function atualizarVisibilidade() {
+    if (mapa.getZoom() >= 12) { if (!mapa.hasLayer(camadaHospitais)) camadaHospitais.addTo(mapa); }
+    else if (mapa.hasLayer(camadaHospitais)) mapa.removeLayer(camadaHospitais);
+  }
+  mapa.on('zoomend', atualizarVisibilidade);
+  atualizarVisibilidade();
+}
+
 // ---------- Mapa ----------
 function iniciarMapa() {
   mapa = L.map('mapa', { zoomControl: false });
@@ -624,6 +688,7 @@ function iniciarMapa() {
   }).addTo(mapa);
   mapa.setView([-23.55, -46.63], 12); // centro padrão até a primeira posição
   mapa.on('dragstart', function () { seguirPino = false; });
+  adicionarHospitais();
 }
 function iconePino() {
   var foto = FOTOS_FUNDO.length ? '<img src="' + FOTOS_FUNDO[0] + '" alt="Foto do casal" onerror="this.style.display=\'none\'">' : '';
