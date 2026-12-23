@@ -365,6 +365,29 @@
   .popup-hospital a{display:block;text-align:center;padding:10px;border-radius:10px;
     background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff !important;
     font-weight:700;text-decoration:none;}
+  /* Hospital mais perto dele: maior, verde e pulsante */
+  .pino-hospital-destaque{width:44px;height:44px;border-radius:50%;
+    background:rgba(255,255,255,.98);border:3px solid #16a34a;
+    box-shadow:0 0 0 6px rgba(34,197,94,.28),0 6px 18px rgba(15,23,42,.45);
+    font-size:23px;line-height:39px;text-align:center;
+    animation:hospital-pulso 1.6s ease-in-out infinite;}
+  @keyframes hospital-pulso{
+    0%,100%{box-shadow:0 0 0 4px rgba(34,197,94,.30),0 6px 18px rgba(15,23,42,.45);}
+    50%{box-shadow:0 0 0 11px rgba(34,197,94,.10),0 6px 18px rgba(15,23,42,.45);}}
+  /* Nome automático do hospital, no topo */
+  #hospital-atual{display:inline-block;margin-top:7px;padding:6px 10px;
+    border-radius:999px;background:rgba(34,197,94,.16);
+    border:1px solid rgba(34,197,94,.45);color:var(--ui-texto);
+    font-size:12.5px;font-weight:800;line-height:1.3;}
+  /* Parado ou a caminho */
+  #status-movimento{margin:8px 0 2px;text-align:center;
+    font-size:15px;font-weight:800;line-height:1.35;color:var(--ui-texto);}
+  #status-movimento[data-estado="caminho"]{color:#22c55e;}
+  #status-movimento[data-estado="parado"]{color:var(--ui-azul);}
+  #status-movimento[data-estado="atrasado"]{color:#f59e0b;}
+  /* Frescor da posição: verde, amarelo ou vermelho */
+  #ultima-atualizacao[data-frescor="atencao"]::before{
+    background:#f59e0b;box-shadow:0 0 8px rgba(245,158,11,.85);}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -409,6 +432,7 @@
     <span id="cabecalho-textos">
       <h1>Mais perto de você</h1>
       <p>Pra você saber que eu tô bem, onde quer que eu esteja.<br>Toque na foto para traçar a rota até mim.</p>
+      <span id="hospital-atual" class="oculto" aria-live="polite"></span>
     </span>
     <span class="ponto-ao-vivo" aria-hidden="true"></span>
     <button id="btn-tema" type="button" aria-label="Alternar mapa claro ou escuro">☾</button>
@@ -439,6 +463,7 @@
         Localização desatualizada — a posição no mapa pode não ser mais a atual.
       </div>
       <p id="ultima-atualizacao" aria-live="polite">Aguardando a primeira localização…</p>
+      <p id="status-movimento" class="oculto" aria-live="polite"></p>
       <div class="grade-info">
         <div class="celula-info">
           <span class="rotulo">Precisão</span>
@@ -652,13 +677,25 @@ var HOSPITAIS_TITAN = [
   { nome: "Hospital Cristóvão da Gama", endereco: "Av. dos Andradas, 169 — Vila Assunção, Santo André/SP", lat: -23.668546, lng: -46.526653 }
 ];
 var camadaHospitais = null;
+var marcadoresHospitais = [];
+var hospitalDestaque = null;
+function iconeHospital(h, destaque) {
+  return L.divIcon({
+    className: '',
+    html: '<div class="' + (destaque ? 'pino-hospital-destaque' : 'pino-hospital') +
+          '" title="' + h.nome + '">🏥</div>',
+    iconSize: destaque ? [44, 44] : [30, 30],
+    iconAnchor: destaque ? [22, 22] : [15, 15],
+    popupAnchor: [0, destaque ? -20 : -14]
+  });
+}
 function adicionarHospitais() {
   camadaHospitais = L.layerGroup();
+  marcadoresHospitais = [];
   HOSPITAIS_TITAN.forEach(function (h) {
     var destino = encodeURIComponent(h.nome + ', ' + h.endereco);
     var marcador = L.marker([h.lat, h.lng], {
-      icon: L.divIcon({ className: '', html: '<div class="pino-hospital" title="' + h.nome + '">🏥</div>',
-                        iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] }),
+      icon: iconeHospital(h, false),
       zIndexOffset: -500, // sempre atrás do bonequinho dele e do pino dela
       title: h.nome
     });
@@ -669,6 +706,7 @@ function adicionarHospitais() {
       '&travelmode=driving" target="_blank" rel="noopener noreferrer">🧭 Como chegar</a></div>'
     );
     marcador.addTo(camadaHospitais);
+    marcadoresHospitais.push({ hospital: h, marcador: marcador });
   });
   // Em zoom muito aberto os ícones poluem: mostra a partir do zoom 12.
   function atualizarVisibilidade() {
@@ -677,6 +715,107 @@ function adicionarHospitais() {
   }
   mapa.on('zoomend', atualizarVisibilidade);
   atualizarVisibilidade();
+}
+
+// Hospital mais perto dele: nome automático no topo + ícone em destaque.
+function formatarDistanciaHospital(m) {
+  return m < 1000 ? Math.round(m / 10) * 10 + ' m'
+                  : (m / 1000).toFixed(1).replace('.', ',') + ' km';
+}
+function atualizarHospitalAtual() {
+  var el = document.getElementById('hospital-atual');
+  if (!el) return;
+  if (!ultimaPosicao) {
+    el.classList.add('oculto');
+    el.textContent = '';
+    if (hospitalDestaque) {
+      marcadoresHospitais.forEach(function (item) {
+        if (item.hospital === hospitalDestaque) {
+          item.marcador.setIcon(iconeHospital(item.hospital, false));
+          item.marcador.setZIndexOffset(-500);
+        }
+      });
+      hospitalDestaque = null;
+    }
+    return;
+  }
+  var maisPerto = null, menorDistancia = Infinity;
+  HOSPITAIS_TITAN.forEach(function (h) {
+    var d = distanciaM(ultimaPosicao.lat, ultimaPosicao.lng, h.lat, h.lng);
+    if (d < menorDistancia) { menorDistancia = d; maisPerto = h; }
+  });
+  if (!maisPerto) { el.classList.add('oculto'); return; }
+  var feminino = maisPerto.nome.indexOf('Humana') === 0;
+  if (menorDistancia <= 400) {
+    el.textContent = '🏥 Jhonatan está ' + (feminino ? 'na ' : 'no ') + maisPerto.nome;
+  } else if (menorDistancia <= 1000) {
+    el.textContent = '🏥 Jhonatan está perto ' + (feminino ? 'da ' : 'do ') +
+      maisPerto.nome + ' • ' + formatarDistanciaHospital(menorDistancia);
+  } else {
+    el.textContent = '🏥 Hospital mais perto: ' + maisPerto.nome +
+      ' • ' + formatarDistanciaHospital(menorDistancia);
+  }
+  el.classList.remove('oculto');
+  if (hospitalDestaque !== maisPerto) {
+    marcadoresHospitais.forEach(function (item) {
+      var destaque = item.hospital === maisPerto;
+      item.marcador.setIcon(iconeHospital(item.hospital, destaque));
+      item.marcador.setZIndexOffset(destaque ? -400 : -500);
+    });
+    hospitalDestaque = maisPerto;
+  }
+}
+
+// Parado ou a caminho, calculado das posições que vão chegando.
+var historicoPosicoes = [];
+var estadoMovimento = null; // { tipo: 'parado'|'devagar'|'caminho' }
+function registrarMovimento(p) {
+  var ultima = historicoPosicoes[historicoPosicoes.length - 1];
+  if (!ultima || p.ts > ultima.ts) historicoPosicoes.push(p);
+  historicoPosicoes = historicoPosicoes.filter(function (item) {
+    return p.ts - item.ts <= 180000;
+  });
+  if (p.speed != null) {
+    estadoMovimento = { tipo: p.speed >= 2 ? 'caminho' : (p.speed >= 0.7 ? 'devagar' : 'parado') };
+    return;
+  }
+  var referencia = null;
+  for (var i = 0; i < historicoPosicoes.length; i++) {
+    var dt = (p.ts - historicoPosicoes[i].ts) / 1000;
+    if (dt >= 20 && dt <= 150) { referencia = historicoPosicoes[i]; break; }
+  }
+  if (!referencia) return; // ainda confirmando: mantém o estado anterior
+  var segundos = (p.ts - referencia.ts) / 1000;
+  var metros = distanciaM(referencia.lat, referencia.lng, p.lat, p.lng);
+  var velocidade = metros / segundos; // m/s
+  estadoMovimento = {
+    tipo: (metros < 60 || velocidade < 1) ? 'parado'
+        : (velocidade >= 3 ? 'caminho' : 'devagar')
+  };
+}
+function atualizarStatusMovimento(segundos) {
+  var el = document.getElementById('status-movimento');
+  if (!el) return;
+  if (!ultimaPosicao) { el.classList.add('oculto'); el.textContent = ''; return; }
+  var rotulos = {
+    parado: '📍 Parado',
+    devagar: '🐢 Devagar / manobrando',
+    caminho: '🏍️ A caminho'
+  };
+  if (segundos > 240) {
+    el.dataset.estado = 'atrasado';
+    el.textContent = '⚠️ Posição atrasada' +
+      (estadoMovimento ? ' — na última atualização estava ' +
+        rotulos[estadoMovimento.tipo].replace(/^[^ ]+ /, '').toLowerCase() : '');
+  } else if (!estadoMovimento) {
+    el.dataset.estado = 'confirmando';
+    el.textContent = '⏳ Confirmando se está parado ou a caminho…';
+  } else {
+    el.dataset.estado = estadoMovimento.tipo;
+    el.textContent = rotulos[estadoMovimento.tipo] +
+      (segundos > 90 ? ' na última atualização' : ' agora');
+  }
+  el.classList.remove('oculto');
 }
 
 // ---------- Mapa ----------
@@ -792,6 +931,8 @@ function aoReceberPosicao(dados) {
   if (p.stop) {
     encerrado = true;
     ultimaPosicao = null; lastFix = null; estadoLoc = 'idle';
+    historicoPosicoes = []; estadoMovimento = null;
+    atualizarHospitalAtual(); atualizarStatusMovimento(0);
     document.getElementById('btn-rota').disabled = true;
     atualizarDistancia();
     if (pino) { mapa.removeLayer(pino); pino = null; }
@@ -804,6 +945,7 @@ function aoReceberPosicao(dados) {
   }
   encerrado = false;
   ultimaPosicao = p; lastFix = p; estadoLoc = 'live';
+  registrarMovimento(p);
   mostrarPosicao(p);
   document.getElementById('btn-rota').disabled = false;
   atualizarDistancia();
@@ -952,6 +1094,8 @@ function atualizarCard() {
   if (!ultimaPosicao) {
     var esperando = inicioEspera ? (Date.now() - inicioEspera) / 1000 : 0;
     estadoLoc = 'idle'; document.body.classList.remove('desatualizado'); document.getElementById('alerta-desatualizado').classList.add('oculto'); elTempo.textContent = 'Aguardando a primeira localização…';
+    elTempo.dataset.frescor = 'aguardando';
+    atualizarHospitalAtual(); atualizarStatusMovimento(0);
     document.getElementById('ajuda-sem-posicao').classList.toggle('oculto', esperando < 60);
     return;
   }
@@ -964,6 +1108,9 @@ function atualizarCard() {
     ? 'há ' + Math.floor(segundos) + 's'
     : 'há ' + Math.floor(segundos / 60) + 'min ' + Math.floor(segundos % 60) + 's';
   elTempo.textContent = 'Última atualização ' + tempo;
+  elTempo.dataset.frescor = segundos <= 90 ? 'fresco' : (segundos <= 240 ? 'atencao' : 'atrasado');
+  atualizarHospitalAtual();
+  atualizarStatusMovimento(segundos);
   document.getElementById('precisao').textContent =
     ultimaPosicao.acc != null ? '±' + Math.round(ultimaPosicao.acc) + ' m' : '—';
   var temVel = ultimaPosicao.speed != null;
