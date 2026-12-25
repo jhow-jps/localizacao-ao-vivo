@@ -480,6 +480,7 @@
       <button id="btn-rota" class="btn" type="button" disabled>🧭 Como chegar até a localização</button>
       
       <button id="btn-quem-sou" class="btn btn-discreto" type="button" style="margin-top:10px"></button>
+      <button id="btn-modo-trabalho" class="btn btn-discreto oculto" type="button" style="margin-top:10px"></button>
       <div id="atalhos-msg" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
         <button class="btn atalho-msg" type="button" data-msg="Atualizar">🔄 Atualizar</button>
         <button class="btn atalho-msg" type="button" data-msg="Já comeu?">🍽️ Já comeu?</button>
@@ -676,6 +677,7 @@ var HOSPITAIS_TITAN = [
   { nome: "Hospital Innova", endereco: "Rua São Jorge, 98 — Centro, Diadema/SP", lat: -23.687, lng: -46.627 },
   { nome: "Hospital Cristóvão da Gama", endereco: "Av. dos Andradas, 169 — Vila Assunção, Santo André/SP", lat: -23.668546, lng: -46.526653 }
 ];
+var modoJhonatan = 'normal'; // 'trabalho' mostra hospitais; 'normal' esconde
 var camadaHospitais = null;
 var marcadoresHospitais = [];
 var hospitalDestaque = null;
@@ -708,13 +710,23 @@ function adicionarHospitais() {
     marcador.addTo(camadaHospitais);
     marcadoresHospitais.push({ hospital: h, marcador: marcador });
   });
-  // Em zoom muito aberto os ícones poluem: mostra a partir do zoom 12.
-  function atualizarVisibilidade() {
-    if (mapa.getZoom() >= 12) { if (!mapa.hasLayer(camadaHospitais)) camadaHospitais.addTo(mapa); }
-    else if (mapa.hasLayer(camadaHospitais)) mapa.removeLayer(camadaHospitais);
-  }
-  mapa.on('zoomend', atualizarVisibilidade);
-  atualizarVisibilidade();
+  mapa.on('zoomend', atualizarVisibilidadeHospitais);
+  atualizarVisibilidadeHospitais();
+}
+
+// Ícones de hospital só no modo trabalho (e zoom >= 12, pra não poluir).
+function atualizarVisibilidadeHospitais() {
+  if (!camadaHospitais || !mapa) return;
+  var mostrar = modoJhonatan === 'trabalho' && mapa.getZoom() >= 12;
+  if (mostrar) { if (!mapa.hasLayer(camadaHospitais)) camadaHospitais.addTo(mapa); }
+  else if (mapa.hasLayer(camadaHospitais)) mapa.removeLayer(camadaHospitais);
+}
+function definirModoJhonatan(modo) {
+  if (modo !== 'trabalho' && modo !== 'normal') return;
+  modoJhonatan = modo;
+  atualizarVisibilidadeHospitais();
+  atualizarHospitalAtual();
+  atualizarBotaoModo();
 }
 
 // Hospital mais perto dele: nome automático no topo + ícone em destaque.
@@ -725,6 +737,11 @@ function formatarDistanciaHospital(m) {
 function atualizarHospitalAtual() {
   var el = document.getElementById('hospital-atual');
   if (!el) return;
+  if (modoJhonatan !== 'trabalho') {
+    el.textContent = ultimaPosicao ? '💗 Fora do trabalho — andando normal' : '';
+    el.classList.toggle('oculto', !ultimaPosicao);
+    return;
+  }
   if (!ultimaPosicao) {
     el.classList.add('oculto');
     el.textContent = '';
@@ -752,8 +769,7 @@ function atualizarHospitalAtual() {
     el.textContent = '🏥 Jhonatan está perto ' + (feminino ? 'da ' : 'do ') +
       maisPerto.nome + ' • ' + formatarDistanciaHospital(menorDistancia);
   } else {
-    el.textContent = '🏥 Hospital mais perto: ' + maisPerto.nome +
-      ' • ' + formatarDistanciaHospital(menorDistancia);
+    el.textContent = '🏍️ Em rota de trabalho';
   }
   el.classList.remove('oculto');
   if (hospitalDestaque !== maisPerto) {
@@ -867,6 +883,7 @@ function validarPosicao(d) {
   var quem = (d.quem === 'milena') ? 'milena' : 'jhonatan';
   if (d.type === 'stop') return { stop: true, ts: d.ts, quem: quem };
   if (d.type === 'msg') return { msg: true, ts: d.ts, quem: quem, texto: String(d.texto || '').slice(0, 80) };
+  if (d.type === 'modo') return { modoEvento: true, ts: d.ts, quem: quem, modo: d.modo };
   var lat = Number(d.lat), lng = Number(d.lng), ts = Number(d.ts);
   if (!isFinite(lat) || !isFinite(lng) || !isFinite(ts)) return null;
   if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
@@ -879,7 +896,8 @@ function validarPosicao(d) {
   return {
     lat: lat, lng: lng, ts: ts, quem: quem,
     acc: (acc != null && isFinite(acc) && acc >= 0) ? acc : null,
-    speed: (speed != null && isFinite(speed) && speed >= 0) ? speed : null
+    speed: (speed != null && isFinite(speed) && speed >= 0) ? speed : null,
+    modo: (d.modo === 'trabalho' || d.modo === 'normal') ? d.modo : null
   };
 }
 
@@ -906,6 +924,10 @@ function conectarBroker(url, aoReceber) {
 function aoReceberPosicao(dados) {
   var p = validarPosicao(dados);
   if (!p) return;
+  if (p.modoEvento) {
+    if (p.quem === 'jhonatan') definirModoJhonatan(p.modo);
+    return;
+  }
   if (p.msg) {
     if (p.quem !== quemSou() && Date.now() - p.ts < 120000) {
       var st = document.getElementById('status-msg');
@@ -944,6 +966,7 @@ function aoReceberPosicao(dados) {
     return;
   }
   encerrado = false;
+  if (p.modo) definirModoJhonatan(p.modo);
   ultimaPosicao = p; lastFix = p; estadoLoc = 'live';
   registrarMovimento(p);
   mostrarPosicao(p);
@@ -1067,7 +1090,23 @@ document.addEventListener('visibilitychange', function(){ if(document.visibility
 
 
 function quemSou(){ try { return localStorage.getItem('loc-vivo-quem') === 'jhonatan' ? 'jhonatan' : 'milena'; } catch(e){ return 'milena'; } }
-function atualizarQuemSou(){ var b=document.getElementById('btn-quem-sou'); if(b) b.textContent = quemSou()==='jhonatan' ? 'Sou o Jhonatan 🏍️ (tocar pra trocar)' : 'Sou a Milena 💗 (tocar pra trocar)'; }
+function atualizarQuemSou(){ var b=document.getElementById('btn-quem-sou'); if(b) b.textContent = quemSou()==='jhonatan' ? 'Sou o Jhonatan 🏍️ (tocar pra trocar)' : 'Sou a Milena 💗 (tocar pra trocar)'; atualizarBotaoModo(); }
+function atualizarBotaoModo(){
+  var b=document.getElementById('btn-modo-trabalho'); if(!b) return;
+  b.classList.toggle('oculto', quemSou()!=='jhonatan');
+  b.textContent = modoJhonatan==='trabalho'
+    ? '🏍️ Modo trabalho: LIGADO (hospitais no mapa) — tocar pra desligar'
+    : '💗 Modo trabalho: desligado (andando normal) — tocar pra ligar';
+}
+document.getElementById('btn-modo-trabalho').addEventListener('click', function(){
+  var novo = modoJhonatan==='trabalho' ? 'normal' : 'trabalho';
+  definirModoJhonatan(novo);
+  publicar({ type:'modo', quem:'jhonatan', modo:novo, ts:Date.now() }, false);
+  var st=document.getElementById('status-msg');
+  st.textContent = novo==='trabalho' ? 'Modo trabalho ligado 🏍️' : 'Modo normal 💗';
+  st.classList.remove('oculto');
+  setTimeout(function(){ st.classList.add('oculto'); }, 3000);
+});
 document.getElementById('btn-quem-sou').addEventListener('click', function(){ try{ localStorage.setItem('loc-vivo-quem', quemSou()==='jhonatan' ? 'milena' : 'jhonatan'); }catch(e){} atualizarQuemSou(); });
 atualizarQuemSou();
 document.querySelectorAll('.atalho-msg').forEach(function(b){
@@ -1162,7 +1201,7 @@ function talvezEnviar(pos) {
     acc: c.accuracy != null ? Math.round(c.accuracy) : null,
     speed: c.speed != null ? c.speed : null,
     heading: c.heading != null ? c.heading : null,
-    ts: agora, seq: seq
+    ts: agora, seq: seq, modo: modoJhonatan
   });
   statusTransmissor('compartilhando',
     'Compartilhando… última posição enviada às ' + new Date(agora).toLocaleTimeString('pt-BR') + '.');
