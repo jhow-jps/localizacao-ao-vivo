@@ -678,6 +678,16 @@ var HOSPITAIS_TITAN = [
   { nome: "Hospital Cristóvão da Gama", endereco: "Av. dos Andradas, 169 — Vila Assunção, Santo André/SP", lat: -23.668546, lng: -46.526653 }
 ];
 var modoJhonatan = 'normal'; // 'trabalho' mostra hospitais; 'normal' esconde
+var modoTs = 0; // quando o modo foi definido pela última vez (ms)
+// O modo NÃO reseta ao fechar/reabrir: fica guardado neste aparelho até
+// ele apertar o botão de novo (ou chegar uma definição mais nova).
+try {
+  var modoGuardado = JSON.parse(localStorage.getItem('loc-vivo-modo') || 'null');
+  if (modoGuardado && (modoGuardado.modo === 'trabalho' || modoGuardado.modo === 'normal')) {
+    modoJhonatan = modoGuardado.modo;
+    modoTs = Number(modoGuardado.ts) || 0;
+  }
+} catch (e) {}
 var camadaHospitais = null;
 var marcadoresHospitais = [];
 var hospitalDestaque = null;
@@ -721,9 +731,14 @@ function atualizarVisibilidadeHospitais() {
   if (mostrar) { if (!mapa.hasLayer(camadaHospitais)) camadaHospitais.addTo(mapa); }
   else if (mapa.hasLayer(camadaHospitais)) mapa.removeLayer(camadaHospitais);
 }
-function definirModoJhonatan(modo) {
+function definirModoJhonatan(modo, ts) {
   if (modo !== 'trabalho' && modo !== 'normal') return;
+  ts = Number(ts) || 0;
+  if (ts && ts < modoTs) return; // definição antiga não derruba a mais nova
+  if (!ts && modoTs && modo !== modoJhonatan) return; // posição sem carimbo não derruba o botão dele
   modoJhonatan = modo;
+  if (ts > modoTs) modoTs = ts;
+  try { localStorage.setItem('loc-vivo-modo', JSON.stringify({ modo: modoJhonatan, ts: modoTs })); } catch (e) {}
   atualizarVisibilidadeHospitais();
   atualizarHospitalAtual();
   atualizarBotaoModo();
@@ -897,7 +912,8 @@ function validarPosicao(d) {
     lat: lat, lng: lng, ts: ts, quem: quem,
     acc: (acc != null && isFinite(acc) && acc >= 0) ? acc : null,
     speed: (speed != null && isFinite(speed) && speed >= 0) ? speed : null,
-    modo: (d.modo === 'trabalho' || d.modo === 'normal') ? d.modo : null
+    modo: (d.modo === 'trabalho' || d.modo === 'normal') ? d.modo : null,
+    modo_ts: Number(d.modo_ts) || 0
   };
 }
 
@@ -908,9 +924,9 @@ function conectarBroker(url, aoReceber) {
     clientId: 'lv-' + Math.random().toString(16).slice(2, 12),
     clean: true, reconnectPeriod: 3000, connectTimeout: 15000, keepalive: 30, queueQoSZero: false
   });
-  cliente.on('connect', function () { cliente.subscribe(canal, { qos: 0 }); });
+  cliente.on('connect', function () { cliente.subscribe([canal, canal + '/modo'], { qos: 0 }); });
   cliente.on('message', async function (topico, payload) {
-    if (topico !== canal) return;
+    if (topico !== canal && topico !== canal + '/modo') return;
     try {
       var dados = await decifrar(payload.toString());
       if (dados) aoReceber(dados);
@@ -925,7 +941,7 @@ function aoReceberPosicao(dados) {
   var p = validarPosicao(dados);
   if (!p) return;
   if (p.modoEvento) {
-    if (p.quem === 'jhonatan') definirModoJhonatan(p.modo);
+    if (p.quem === 'jhonatan') definirModoJhonatan(p.modo, p.ts);
     return;
   }
   if (p.msg) {
@@ -966,7 +982,7 @@ function aoReceberPosicao(dados) {
     return;
   }
   encerrado = false;
-  if (p.modo) definirModoJhonatan(p.modo);
+  if (p.modo) definirModoJhonatan(p.modo, p.modo_ts);
   ultimaPosicao = p; lastFix = p; estadoLoc = 'live';
   registrarMovimento(p);
   mostrarPosicao(p);
@@ -1100,8 +1116,9 @@ function atualizarBotaoModo(){
 }
 document.getElementById('btn-modo-trabalho').addEventListener('click', function(){
   var novo = modoJhonatan==='trabalho' ? 'normal' : 'trabalho';
-  definirModoJhonatan(novo);
-  publicar({ type:'modo', quem:'jhonatan', modo:novo, ts:Date.now() }, false);
+  var agora = Date.now();
+  definirModoJhonatan(novo, agora);
+  publicarModo(novo, agora);
   var st=document.getElementById('status-msg');
   st.textContent = novo==='trabalho' ? 'Modo trabalho ligado 🏍️' : 'Modo normal 💗';
   st.classList.remove('oculto');
@@ -1178,10 +1195,32 @@ function distanciaM(lat1, lng1, lat2, lng2) {
           Math.sin(dLng / 2) * Math.sin(dLng / 2);
   return 2 * R * Math.asin(Math.sqrt(a));
 }
-async function publicar(dados, reter) {
+async function publicar(dados, reter, topico) {
   var texto = await cifrar(dados);
+  var algum = false;
   clientes.forEach(function (c) {
-    if (c.connected) c.publish(canal, texto, { qos: 0, retain: reter !== false });
+    if (c.connected) { c.publish(topico || canal, texto, { qos: 0, retain: reter !== false }); algum = true; }
+  });
+  return algum;
+}
+// Modo trabalho/normal: publica na hora E retido em canal/modo, pra valer
+// mesmo se ninguém estiver ouvindo naquele segundo. Se o broker ainda não
+// conectou, tenta de novo por até ~1 minuto em vez de perder o toque.
+function publicarModo(modo, ts) {
+  var dados = { type: 'modo', quem: 'jhonatan', modo: modo, ts: ts };
+  var tentativas = 0;
+  (async function tentar() {
+    var ok1 = await publicar(dados, false);
+    var ok2 = await publicar(dados, true, canal + '/modo');
+    if ((!ok1 || !ok2) && ++tentativas < 20) setTimeout(tentar, 3000);
+  })();
+  // Repete por 1 minuto: o ouvinte do relay escuta em janelas e o broker
+  // público nem sempre entrega o retido; repetindo, uma janela pega.
+  [5000, 15000, 30000, 60000].forEach(function (ms) {
+    setTimeout(function () {
+      publicar(dados, false);
+      publicar(dados, true, canal + '/modo');
+    }, ms);
   });
 }
 function talvezEnviar(pos) {
@@ -1352,6 +1391,11 @@ function abrirApp() {
   // Assina/publica nos dois brokers: se um cair, o outro segura.
   // Posições duplicadas são descartadas pelo ts no visualizador.
   BROKERS.forEach(function (url) { conectarBroker(url, aoReceberPosicao); });
+  // Reabriu sendo o Jhonatan: reenvia o modo guardado pra o relay gravar
+  // (se o toque original se perdeu, agora ele pega; ts antigo não derruba novo).
+  if (quemSou() === 'jhonatan' && modoTs) {
+    setTimeout(function () { publicarModo(modoJhonatan, modoTs); }, 4000);
+  }
   setInterval(atualizarCard, 1000);
   atualizarCard();
   var ocultoDesde = null;
